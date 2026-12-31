@@ -1,16 +1,6 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export type CategoryId =
-  | 'indian_culture'
-  | 'tamil_culture'
-  | 'world_culture'
-  | 'festivals'
-  | 'art_dance'
-  | 'heritage'
-  | 'food'
-  | 'monuments'
-  | 'languages'
-  | 'famous_personalities';
+export type CategoryId = string;
 
 export type QuizMode =
   | 'standard'

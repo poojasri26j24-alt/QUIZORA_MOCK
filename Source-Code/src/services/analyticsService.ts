@@ -1,4 +1,3 @@
-import { QUIZ_CATEGORIES } from '../data';
 import {
   AnswerRecord,
   QuizHistoryEntry,
@@ -8,10 +7,11 @@ import {
   UserStats,
 } from '../types';
 import { calculateAccuracy, getTodayIsoDate } from '../utils';
+import { getCategories } from './contentRegistry';
 import { getDueQuestionIds } from './spacedRepetitionService';
 
 export function computeTopicMastery(answerHistory: readonly AnswerRecord[]): TopicMastery[] {
-  return QUIZ_CATEGORIES.map((category) => {
+  return getCategories().map((category) => {
     const records = answerHistory.filter((item) => item.categoryId === category.id);
     const attempts = records.length;
     const correct = records.filter((item) => item.isCorrect).length;
@@ -64,7 +64,7 @@ export function buildSmartRecommendation(
   }
 
   const weakest = [...attempted].sort((a, b) => a.accuracyPercent - b.accuracyPercent)[0];
-  const category = QUIZ_CATEGORIES.find((c) => c.id === weakest.categoryId);
+  const category = getCategories().find((c) => c.id === weakest.categoryId);
 
   if (weakest.accuracyPercent < 75) {
     return {

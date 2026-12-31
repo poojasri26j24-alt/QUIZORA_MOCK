@@ -9,9 +9,8 @@ import {
   ProgressBar,
   StatPill,
 } from '../components';
-import { QUIZ_CATEGORIES } from '../data';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
-import { computeScoreImprovement, computeWeeklyActivity } from '../services';
+import { computeScoreImprovement, computeWeeklyActivity, getCategories } from '../services';
 import { useQuizStore } from '../stores';
 import { formatDuration } from '../utils';
 
@@ -21,14 +20,15 @@ export function AnalyticsScreen() {
   const { state } = useQuizStore();
   const { topicMastery, overallAccuracy, dueReviewCount } = useSmartInsights();
 
+  const categories = getCategories();
   const completedTopicsCount = state.completedCategoryIds.length;
-  const totalTopicsCount = QUIZ_CATEGORIES.length;
+  const totalTopicsCount = categories.length;
 
   const categoryChartData: ChartBarDatum[] = useMemo(() => {
     return topicMastery
       .filter((m) => m.attempts > 0)
       .map((m) => {
-        const cat = QUIZ_CATEGORIES.find((c) => c.id === m.categoryId);
+        const cat = categories.find((c) => c.id === m.categoryId);
         return {
           id: m.categoryId,
           label: cat?.icon ?? m.categoryId.slice(0, 4),
@@ -38,7 +38,7 @@ export function AnalyticsScreen() {
           detail: `${cat?.title ?? m.categoryId}: ${m.accuracyPercent}% accuracy (${m.correct}/${m.attempts}, avg ${m.averageSeconds}s)`,
         };
       });
-  }, [theme.primary, topicMastery]);
+  }, [categories, theme.primary, topicMastery]);
 
   const weeklyChartData: ChartBarDatum[] = useMemo(() => {
     return computeWeeklyActivity(state.answerHistory).map((day) => ({
@@ -173,7 +173,7 @@ export function AnalyticsScreen() {
             const cat =
               entry.categoryId === 'mixed'
                 ? null
-                : QUIZ_CATEGORIES.find((c) => c.id === entry.categoryId);
+                : categories.find((c) => c.id === entry.categoryId);
             return (
               <FadeInView key={entry.id} delay={260 + idx * 30}>
                 <AppCard style={styles.historyCard}>

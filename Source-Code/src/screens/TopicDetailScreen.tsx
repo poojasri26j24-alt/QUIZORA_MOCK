@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
 import { AppCard, FadeInView, PrimaryButton, ProgressBar } from '../components';
-import { LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
+import { getCategories, getLearningGuides, getQuestions } from '../services';
 import { useAppTheme, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';
 import { CategoryId } from '../types';
@@ -28,21 +28,24 @@ export function TopicDetailScreen({ categoryId }: TopicDetailScreenProps) {
   const [imageError, setImageError] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
-  const currentIndex = QUIZ_CATEGORIES.findIndex((c) => c.id === categoryId);
+  const categories = getCategories();
+  const guides = getLearningGuides();
+  const allQuestions = getQuestions();
+  const currentIndex = categories.findIndex((c) => c.id === categoryId);
   const safeIndex = currentIndex >= 0 ? currentIndex : 0;
-  const category = QUIZ_CATEGORIES[safeIndex];
-  const guide = LEARNING_GUIDES.find((g) => g.categoryId === category.id) ?? LEARNING_GUIDES[0];
-  const questions = QUESTION_BANK.filter((q) => q.categoryId === category.id);
+  const category = categories[safeIndex];
+  const guide = guides.find((g) => g.categoryId === category.id) ?? guides[0];
+  const questions = allQuestions.filter((q) => q.categoryId === category.id);
 
   const prevCategory =
-    QUIZ_CATEGORIES[(safeIndex - 1 + QUIZ_CATEGORIES.length) % QUIZ_CATEGORIES.length];
+    categories[(safeIndex - 1 + categories.length) % categories.length];
   const nextCategory =
-    QUIZ_CATEGORIES[(safeIndex + 1) % QUIZ_CATEGORIES.length];
+    categories[(safeIndex + 1) % categories.length];
 
   const isFav = state.favoriteCategoryIds.includes(category.id);
   const isCompleted = state.completedCategoryIds.includes(category.id);
   const completedCount = state.completedCategoryIds.length;
-  const completionRatio = completedCount / QUIZ_CATEGORIES.length;
+  const completionRatio = completedCount / categories.length;
 
   useEffect(() => {
     setImageError(false);
@@ -125,7 +128,7 @@ export function TopicDetailScreen({ categoryId }: TopicDetailScreenProps) {
               <View style={styles.completionBarBox}>
                 <View style={styles.completionHeader}>
                   <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-                    Overall Course Completion ({completedCount}/{QUIZ_CATEGORIES.length} Topics)
+                    Overall Course Completion ({completedCount}/{categories.length} Topics)
                   </Text>
                   <Text style={[styles.completionPct, { color: theme.success }]}>
                     {Math.round(completionRatio * 100)}%
@@ -250,7 +253,7 @@ export function TopicDetailScreen({ categoryId }: TopicDetailScreenProps) {
           <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Related Topics</Text>
           <View style={styles.relatedRow}>
             {guide.relatedCategoryIds.map((relId) => {
-              const rel = QUIZ_CATEGORIES.find((c) => c.id === relId);
+              const rel = categories.find((c) => c.id === relId);
               if (!rel) return null;
               return (
                 <Pressable

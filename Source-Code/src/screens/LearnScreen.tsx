@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
 import { AppCard, FadeInView, PrimaryButton, SearchBar } from '../components';
-import { LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
+import { getCategories, getLearningGuides, getQuestions } from '../services';
 import { useAppTheme, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';
 import { CategoryId } from '../types';
@@ -40,7 +40,7 @@ export function LearnScreen() {
   };
 
   const visibleGuides = useMemo(() => {
-    let list = LEARNING_GUIDES;
+    let list = getLearningGuides();
     if (selectedFilter === 'favorites') {
       list = list.filter((g) => state.favoriteCategoryIds.includes(g.categoryId));
     } else if (selectedFilter === 'bookmarked') {
@@ -51,7 +51,7 @@ export function LearnScreen() {
 
     if (!normalizedQuery) return list;
     return list.filter((guide) => {
-      const cat = QUIZ_CATEGORIES.find((c) => c.id === guide.categoryId);
+      const cat = getCategories().find((c) => c.id === guide.categoryId);
       const haystack = [
         cat?.title ?? '',
         guide.introduction,
@@ -66,7 +66,7 @@ export function LearnScreen() {
   }, [normalizedQuery, selectedFilter, state.favoriteCategoryIds]);
 
   const filteredItems = useMemo(() => {
-    let list = QUESTION_BANK;
+    let list = getQuestions();
     if (selectedFilter === 'bookmarked') {
       list = list.filter((q) => state.bookmarkedQuestionIds.includes(q.id));
     } else if (selectedFilter === 'favorites') {
@@ -77,7 +77,7 @@ export function LearnScreen() {
 
     if (!normalizedQuery) return list;
     return list.filter((q) => {
-      const cat = QUIZ_CATEGORIES.find((c) => c.id === q.categoryId);
+      const cat = getCategories().find((c) => c.id === q.categoryId);
       const haystack = [
         cat?.title ?? '',
         q.prompt,
@@ -127,7 +127,7 @@ export function LearnScreen() {
               contentContainerStyle={styles.filterRow}
             >
               {state.recentlyViewedCategoryIds.map((catId) => {
-                const cat = QUIZ_CATEGORIES.find((c) => c.id === catId);
+                const cat = getCategories().find((c) => c.id === catId);
                 if (!cat) return null;
                 return (
                   <Pressable
@@ -222,7 +222,7 @@ export function LearnScreen() {
             </Text>
           </Pressable>
 
-          {QUIZ_CATEGORIES.map((cat) => {
+          {getCategories().map((cat) => {
             const active = selectedFilter === cat.id;
             return (
               <Pressable
@@ -251,7 +251,7 @@ export function LearnScreen() {
         </ScrollView>
 
         {visibleGuides.map((guide, gIdx) => {
-          const category = QUIZ_CATEGORIES.find((c) => c.id === guide.categoryId);
+          const category = getCategories().find((c) => c.id === guide.categoryId);
           const isFav = state.favoriteCategoryIds.includes(guide.categoryId);
 
           return (
@@ -349,7 +349,7 @@ export function LearnScreen() {
         {filteredItems.map((item, idx) => {
           const isRevealed = Boolean(revealedIds[item.id]);
           const isBookmarked = state.bookmarkedQuestionIds.includes(item.id);
-          const category = QUIZ_CATEGORIES.find((c) => c.id === item.categoryId);
+          const category = getCategories().find((c) => c.id === item.categoryId);
 
           return (
             <FadeInView key={item.id} delay={Math.min(idx * 35, 240)}>

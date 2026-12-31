@@ -10,7 +10,7 @@ import {
   SmartInsightBanner,
   StatPill,
 } from '../components';
-import { QUIZ_CATEGORIES } from '../data';
+import { getCategories } from '../services';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
 import { useQuizStore } from '../stores';
 
@@ -194,7 +194,7 @@ export function HomeScreen() {
         </FadeInView>
 
         <View style={[styles.grid, gridColumns === 2 && styles.gridTwoCol]}>
-          {QUIZ_CATEGORIES.map((category, idx) => {
+          {getCategories().map((category, idx) => {
             const mastery = topicMastery.find((m) => m.categoryId === category.id);
             const topicAccuracy = mastery?.accuracyPercent ?? 0;
 

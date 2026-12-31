@@ -3,8 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
 import { AppCard, FadeInView, PrimaryButton } from '../components';
-import { QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
 import { useAppTheme, useResponsiveLayout } from '../hooks';
+import { getCategories, getQuestions } from '../services';
 import { useQuizStore } from '../stores';
 import { ThemePreference } from '../types';
 
@@ -186,8 +186,8 @@ export function SettingsScreen() {
               QUIZORA v1.0.0 — Explore Culture. Learn. Play.
             </Text>
             <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-              Built with React Native, Expo Router, and TypeScript. Features {QUIZ_CATEGORIES.length}{' '}
-              cultural pathways, {QUESTION_BANK.length} curated questions, adaptive difficulty,
+              Built with React Native, Expo Router, and TypeScript. Features {getCategories().length}{' '}
+              cultural pathways, {getQuestions().length} curated questions, adaptive difficulty,
               spaced repetition, and offline-first local persistence.
             </Text>
           </AppCard>

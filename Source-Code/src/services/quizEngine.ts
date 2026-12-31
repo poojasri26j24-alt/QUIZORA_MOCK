@@ -1,4 +1,3 @@
-import { QUESTION_BANK } from '../data';
 import {
   CategoryId,
   Difficulty,
@@ -9,6 +8,7 @@ import {
 } from '../types';
 import { shuffleArray } from '../utils';
 import { getNextAdaptiveDifficulty, pickNextAdaptiveQuestion } from './adaptiveDifficultyService';
+import { getQuestions } from './contentRegistry';
 import { getDueQuestionIds } from './spacedRepetitionService';
 
 interface CreateSessionOptions {
@@ -38,7 +38,7 @@ export function getFilteredQuestions(
   difficulty: Difficulty | 'all' = 'all',
   topicTag: string | 'all' = 'all'
 ): Question[] {
-  return QUESTION_BANK.filter((q) => {
+  return getQuestions().filter((q) => {
     if (categoryId !== 'mixed' && q.categoryId !== categoryId) return false;
     if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
     if (topicTag !== 'all' && !q.tags.includes(topicTag)) return false;

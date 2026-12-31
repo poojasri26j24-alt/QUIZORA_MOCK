@@ -2,9 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
 import { AppCard, FadeInView, PrimaryButton } from '../components';
-import { QUIZ_CATEGORIES } from '../data';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
-import { getFilteredQuestions } from '../services';
+import { getCategories, getFilteredQuestions } from '../services';
 import { useQuizStore } from '../stores';
 import { CategoryId, Difficulty, QuizMode } from '../types';
 
@@ -132,7 +131,7 @@ export function QuizHubScreen() {
                 </Text>
               </Pressable>
 
-              {QUIZ_CATEGORIES.map((cat) => {
+              {getCategories().map((cat) => {
                 const active = selectedCategory === cat.id;
                 return (
                   <Pressable

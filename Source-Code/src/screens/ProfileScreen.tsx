@@ -3,8 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
 import { AppCard, FadeInView, PrimaryButton, StatPill } from '../components';
-import { ACHIEVEMENT_BADGES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
+import { ACHIEVEMENT_BADGES } from '../data';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
+import { getCategories, getQuestions } from '../services';
 import { useQuizStore } from '../stores';
 import { ThemePreference } from '../types';
 import { formatDuration } from '../utils';
@@ -44,7 +45,8 @@ export function ProfileScreen() {
         ? 'Heritage Scholar'
         : 'Cultural Explorer';
 
-  const bookmarkedQuestions = QUESTION_BANK.filter((q) =>
+  const categories = getCategories();
+  const bookmarkedQuestions = getQuestions().filter((q) =>
     state.bookmarkedQuestionIds.includes(q.id)
   );
 
@@ -300,7 +302,7 @@ export function ProfileScreen() {
               Completed Quizzes & Learning History
             </Text>
             <Text style={[TYPOGRAPHY.caption, { color: theme.primary }]}>
-              Topics Completed: {state.completedCategoryIds.length}/{QUIZ_CATEGORIES.length} •
+              Topics Completed: {state.completedCategoryIds.length}/{categories.length} •
               Recently Viewed: {state.recentlyViewedCategoryIds.length}
             </Text>
             {state.quizHistory.length === 0 ? (
@@ -312,7 +314,7 @@ export function ProfileScreen() {
                 const cat =
                   entry.categoryId === 'mixed'
                     ? null
-                    : QUIZ_CATEGORIES.find((c) => c.id === entry.categoryId);
+                    : categories.find((c) => c.id === entry.categoryId);
                 return (
                   <View
                     key={entry.id}
