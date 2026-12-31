@@ -1,3 +1,16 @@
 
 
 [Window: Welcome - Profile 1 - Microsoft? Edge - at 2026-12-31T10:51:10] subramani2026
+
+[Window: log.txt - POOJA_WR - Visual Studio Code - at 2026-12-31T10:52:41] cd_greatest
+git_init
+git_remote_remove_origin
+y
+y
+[LCONTROL]cgit_remote_add_origin_
+git_status
+git_add_.
+git_commit_-m_[LSHIFT]'[LSHIFT]Inti[BACKSPACE][BACKSPACE]itial_[LSHIFT]Setup_[LSHIFT]'
+git_branch_-[LSHIFT]M_main
+git_push_-u_origin_main
+git_pull_origin_main_--allow-unrelated-histories
