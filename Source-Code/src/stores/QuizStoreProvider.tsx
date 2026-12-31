@@ -2,9 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import {
   DEFAULT_APP_STATE,
   PersistedAppState,
-  loadAppState,
-  resetAppState,
-  saveAppState,
+  hydrateFromDatabase,
+  resetDatabase,
+  syncToDatabase,
 } from '../database';
 import {
   createQuizSession,
@@ -484,13 +484,20 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(quizReducer, initialState);
 
   useEffect(() => {
-    const loaded = loadAppState();
-    dispatch({ type: 'HYDRATE', payload: loaded });
+    let active = true;
+    void hydrateFromDatabase().then((loaded) => {
+      if (active) {
+        dispatch({ type: 'HYDRATE', payload: loaded });
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!state.isHydrated) return;
-    saveAppState({
+    void syncToDatabase({
       schemaVersion: state.schemaVersion,
       hasCompletedOnboarding: state.hasCompletedOnboarding,
       themePreference: state.themePreference,
@@ -626,8 +633,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetProgress = useCallback(() => {
-    const fresh = resetAppState();
-    dispatch({ type: 'RESET_ALL', payload: fresh });
+    void resetDatabase().then((fresh) => {
+      dispatch({ type: 'RESET_ALL', payload: fresh });
+    });
   }, []);
 
   const value = useMemo(
