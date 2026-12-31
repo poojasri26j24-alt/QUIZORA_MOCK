@@ -33,6 +33,7 @@ type QuizAction =
   | { type: 'NEXT_QUESTION' }
   | { type: 'END_SESSION' }
   | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'SET_DAILY_GOAL'; payload: number }
   | { type: 'COMPLETE_ONBOARDING' }
   | { type: 'REPLAY_ONBOARDING' }
   | { type: 'RESET_ALL'; payload: PersistedAppState };
@@ -82,10 +83,19 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
       );
 
       const streakUpdated = updateStreakStats(state.userStats);
+      const today = new Date().toISOString().slice(0, 10);
+      const isSameDailyDate = streakUpdated.dailyProgressDate === today;
+      const earnedPoints = isCorrect
+        ? 20 + (action.payload.timeSpentSeconds <= 10 ? 10 : 0)
+        : 5;
+
       const nextStats = {
         ...streakUpdated,
         totalQuestionsAnswered: streakUpdated.totalQuestionsAnswered + 1,
         totalCorrect: streakUpdated.totalCorrect + (isCorrect ? 1 : 0),
+        totalPoints: streakUpdated.totalPoints + earnedPoints,
+        dailyProgressCount: (isSameDailyDate ? streakUpdated.dailyProgressCount : 0) + 1,
+        dailyProgressDate: today,
       };
       nextStats.readinessScore = calculateReadinessScore(nextStats);
 
@@ -105,6 +115,11 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
       const session = state.activeSession;
       if (!session) return state;
       const nextIndex = session.currentIndex + 1;
+      const today = new Date().toISOString().slice(0, 10);
+      const isDailyChallenge = session.mode === 'timed_sprint';
+      const shouldAwardDailyBonus =
+        isDailyChallenge && state.userStats.dailyChallengeCompletedDate !== today;
+
       if (nextIndex >= session.questions.length) {
         return {
           ...state,
@@ -115,6 +130,11 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
           userStats: {
             ...state.userStats,
             totalQuizzesCompleted: state.userStats.totalQuizzesCompleted + 1,
+            totalPoints:
+              state.userStats.totalPoints + (shouldAwardDailyBonus ? 50 : 0),
+            dailyChallengeCompletedDate: shouldAwardDailyBonus
+              ? today
+              : state.userStats.dailyChallengeCompletedDate,
           },
         };
       }
@@ -132,6 +152,15 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
 
     case 'SET_THEME':
       return { ...state, themePreference: action.payload };
+
+    case 'SET_DAILY_GOAL':
+      return {
+        ...state,
+        userStats: {
+          ...state.userStats,
+          dailyGoalTarget: Math.max(1, action.payload),
+        },
+      };
 
     case 'COMPLETE_ONBOARDING':
       return { ...state, hasCompletedOnboarding: true };
@@ -154,6 +183,7 @@ interface QuizStoreContextValue {
   nextQuestion: () => void;
   endQuiz: () => void;
   setThemePreference: (theme: ThemePreference) => void;
+  setDailyGoal: (target: number) => void;
   completeOnboarding: () => void;
   replayOnboarding: () => void;
   resetProgress: () => void;
@@ -217,6 +247,10 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_THEME', payload: theme });
   }, []);
 
+  const setDailyGoal = useCallback((target: number) => {
+    dispatch({ type: 'SET_DAILY_GOAL', payload: target });
+  }, []);
+
   const completeOnboarding = useCallback(() => {
     dispatch({ type: 'COMPLETE_ONBOARDING' });
   }, []);
@@ -238,6 +272,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       nextQuestion,
       endQuiz,
       setThemePreference,
+      setDailyGoal,
       completeOnboarding,
       replayOnboarding,
       resetProgress,
@@ -249,6 +284,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       nextQuestion,
       endQuiz,
       setThemePreference,
+      setDailyGoal,
       completeOnboarding,
       replayOnboarding,
       resetProgress,

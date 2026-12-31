@@ -33,6 +33,11 @@ export interface UserStats {
   totalQuizzesCompleted: number;
   totalQuestionsAnswered: number;
   totalCorrect: number;
+  totalPoints: number;
+  dailyGoalTarget: number;
+  dailyProgressCount: number;
+  dailyProgressDate: string | null;
+  dailyChallengeCompletedDate: string | null;
   currentStreakDays: number;
   bestStreakDays: number;
   lastActiveDate: string | null;
