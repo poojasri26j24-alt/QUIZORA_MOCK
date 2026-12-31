@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
 import {
   AppCard,
@@ -24,6 +25,7 @@ function getGreeting(): string {
 
 export function HomeScreen() {
   const theme = useAppTheme();
+  const router = useRouter();
   const { contentMaxWidth, gridColumns } = useResponsiveLayout();
   const { state, startQuiz, setDailyGoal, toggleFavoriteCategory, recordViewedCategory } = useQuizStore();
   const { topicMastery, recommendation, overallAccuracy } = useSmartInsights();
@@ -54,11 +56,14 @@ export function HomeScreen() {
                 Explore Culture. Learn. Play.
               </Text>
             </View>
-            <View style={[styles.pointsBadge, { backgroundColor: theme.goldSoft, borderColor: theme.glassHighlight }]}>
+            <Pressable
+              onPress={() => router.replace('/progress')}
+              style={[styles.pointsBadge, { backgroundColor: theme.goldSoft, borderColor: theme.glassHighlight }]}
+            >
               <Text style={[styles.pointsValue, { color: theme.gold }]}>
                 ★ {state.userStats.totalPoints} pts
               </Text>
-            </View>
+            </Pressable>
           </View>
         </FadeInView>
 
