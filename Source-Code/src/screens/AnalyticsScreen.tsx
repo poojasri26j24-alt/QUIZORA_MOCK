@@ -1,9 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
-import { AppCard, FadeInView, ProgressBar, StatPill } from '../components';
+import {
+  AppCard,
+  ChartBarDatum,
+  FadeInView,
+  InteractiveBarChart,
+  ProgressBar,
+  StatPill,
+} from '../components';
 import { QUIZ_CATEGORIES } from '../data';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
+import { computeScoreImprovement, computeWeeklyActivity } from '../services';
 import { useQuizStore } from '../stores';
 import { formatDuration } from '../utils';
 
@@ -16,6 +24,49 @@ export function AnalyticsScreen() {
   const completedTopicsCount = state.completedCategoryIds.length;
   const totalTopicsCount = QUIZ_CATEGORIES.length;
 
+  const categoryChartData: ChartBarDatum[] = useMemo(() => {
+    return topicMastery
+      .filter((m) => m.attempts > 0)
+      .map((m) => {
+        const cat = QUIZ_CATEGORIES.find((c) => c.id === m.categoryId);
+        return {
+          id: m.categoryId,
+          label: cat?.icon ?? m.categoryId.slice(0, 4),
+          value: m.accuracyPercent,
+          maxValue: 100,
+          color: cat?.accentColor ?? theme.primary,
+          detail: `${cat?.title ?? m.categoryId}: ${m.accuracyPercent}% accuracy (${m.correct}/${m.attempts}, avg ${m.averageSeconds}s)`,
+        };
+      });
+  }, [theme.primary, topicMastery]);
+
+  const weeklyChartData: ChartBarDatum[] = useMemo(() => {
+    return computeWeeklyActivity(state.answerHistory).map((day) => ({
+      id: day.date,
+      label: day.dayLabel,
+      value: day.answeredCount,
+      maxValue: 15,
+      color: day.answeredCount > 0 ? theme.secondary : theme.border,
+      detail: `${day.dayLabel} (${day.date}): ${day.answeredCount} answered • ${day.accuracyPercent}% accuracy`,
+    }));
+  }, [state.answerHistory, theme.border, theme.secondary]);
+
+  const { chronological, improvementDelta } = useMemo(
+    () => computeScoreImprovement(state.quizHistory),
+    [state.quizHistory]
+  );
+
+  const scoreTrendData: ChartBarDatum[] = useMemo(() => {
+    return chronological.slice(-7).map((entry, idx) => ({
+      id: entry.id,
+      label: `#${idx + 1}`,
+      value: entry.accuracyPercent,
+      maxValue: 100,
+      color: entry.accuracyPercent >= 70 ? theme.success : theme.gold,
+      detail: `Quiz #${idx + 1} (${entry.completedAt.slice(0, 10)}): ${entry.correctCount}/${entry.totalCount} (${entry.accuracyPercent}%) • +${entry.pointsEarned} pts`,
+    }));
+  }, [chronological, theme.gold, theme.success]);
+
   return (
     <ScrollView
       style={{ flex: 1 }}
@@ -23,14 +74,14 @@ export function AnalyticsScreen() {
     >
       <View style={[styles.container, { maxWidth: contentMaxWidth, width: '100%' }]}>
         <FadeInView delay={0}>
-          <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>REAL-TIME ANALYTICS</Text>
-          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Progress Dashboard</Text>
+          <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>PERFORMANCE ANALYTICS</Text>
+          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Progress & Charts</Text>
           <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-            Live quiz statistics, accuracy, points, completed topics, streaks & performance history
+            Interactive analytics generated from your saved cultural quiz sessions
           </Text>
         </FadeInView>
 
-        <FadeInView delay={60}>
+        <FadeInView delay={50}>
           <View style={styles.statsRow}>
             <StatPill
               label="Total Points"
@@ -51,7 +102,41 @@ export function AnalyticsScreen() {
           </View>
         </FadeInView>
 
-        <FadeInView delay={110}>
+        <FadeInView delay={90}>
+          <InteractiveBarChart
+            title="Category Performance (%)"
+            subtitle="Tap or hover any cultural bar to inspect accuracy & speed"
+            data={categoryChartData}
+            emptyMessage="Answer questions in any category to unlock category performance charts."
+          />
+        </FadeInView>
+
+        <FadeInView delay={130}>
+          <InteractiveBarChart
+            title="Weekly Activity (7 Days)"
+            subtitle="Questions answered per day over the last 7 days"
+            badgeText={`${state.userStats.currentStreakDays}d streak`}
+            badgeColor={theme.primary}
+            data={weeklyChartData}
+          />
+        </FadeInView>
+
+        <FadeInView delay={170}>
+          <InteractiveBarChart
+            title="Score Improvement Trend (%)"
+            subtitle="Chronological accuracy across your recent quiz sessions"
+            badgeText={
+              chronological.length >= 2
+                ? `${improvementDelta >= 0 ? '+' : ''}${improvementDelta}%`
+                : undefined
+            }
+            badgeColor={improvementDelta >= 0 ? theme.success : theme.danger}
+            data={scoreTrendData}
+            emptyMessage="Complete at least 1 quiz to track your score improvement trend."
+          />
+        </FadeInView>
+
+        <FadeInView delay={210}>
           <AppCard elevated style={styles.sectionCard}>
             <View style={styles.rowBetween}>
               <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Completed Topics</Text>
@@ -63,43 +148,6 @@ export function AnalyticsScreen() {
               progress={completedTopicsCount / Math.max(1, totalTopicsCount)}
               color={theme.success}
             />
-            {completedTopicsCount === 0 ? (
-              <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-                Mark any cultural guide as completed in Learn → Topic Details to track mastery.
-              </Text>
-            ) : (
-              <View style={styles.chipsWrap}>
-                {state.completedCategoryIds.map((catId) => {
-                  const cat = QUIZ_CATEGORIES.find((c) => c.id === catId);
-                  if (!cat) return null;
-                  return (
-                    <View
-                      key={catId}
-                      style={[
-                        styles.topicChip,
-                        { backgroundColor: theme.successSoft, borderColor: theme.success },
-                      ]}
-                    >
-                      <Text style={[styles.topicChipText, { color: theme.success }]}>
-                        {cat.icon} {cat.title} ✓
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-          </AppCard>
-        </FadeInView>
-
-        <FadeInView delay={150}>
-          <AppCard elevated style={styles.sectionCard}>
-            <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>
-              Learning Streaks & Recall Queue
-            </Text>
-            <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-              Current Streak: {state.userStats.currentStreakDays} day(s) • Best Streak:{' '}
-              {state.userStats.bestStreakDays} day(s) • Readiness: {state.userStats.readinessScore}%
-            </Text>
             <Text style={[TYPOGRAPHY.caption, { color: theme.gold }]}>
               {dueReviewCount === 0
                 ? 'Spaced Repetition Queue: All caught up!'
@@ -108,9 +156,9 @@ export function AnalyticsScreen() {
           </AppCard>
         </FadeInView>
 
-        <FadeInView delay={190}>
+        <FadeInView delay={240}>
           <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>
-            Performance History ({state.quizHistory.length})
+            Quiz History ({state.quizHistory.length})
           </Text>
         </FadeInView>
 
@@ -127,7 +175,7 @@ export function AnalyticsScreen() {
                 ? null
                 : QUIZ_CATEGORIES.find((c) => c.id === entry.categoryId);
             return (
-              <FadeInView key={entry.id} delay={210 + idx * 35}>
+              <FadeInView key={entry.id} delay={260 + idx * 30}>
                 <AppCard style={styles.historyCard}>
                   <View style={styles.rowBetween}>
                     <Text style={[styles.historyTitle, { color: theme.text }]}>
@@ -139,43 +187,13 @@ export function AnalyticsScreen() {
                   </View>
                   <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
                     Score: {entry.correctCount}/{entry.totalCount} ({entry.accuracyPercent}%) •{' '}
-                    {formatDuration(entry.durationSeconds)} •{' '}
-                    {entry.completedAt.slice(0, 10)}
+                    {formatDuration(entry.durationSeconds)} • {entry.completedAt.slice(0, 10)}
                   </Text>
                 </AppCard>
               </FadeInView>
             );
           })
         )}
-
-        <Text style={[TYPOGRAPHY.h2, { color: theme.text, marginTop: SPACING.xs }]}>
-          Topic Mastery Breakdown
-        </Text>
-        {topicMastery.map((item, idx) => {
-          const category = QUIZ_CATEGORIES.find((c) => c.id === item.categoryId);
-          return (
-            <FadeInView key={item.categoryId} delay={240 + idx * 30}>
-              <AppCard style={styles.topicCard}>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.topicName, { color: theme.text }]}>
-                    {category?.icon} {category?.title ?? item.categoryId}
-                  </Text>
-                  <Text style={[styles.masteryBadge, { color: theme.primary }]}>
-                    {item.masteryLevel}
-                  </Text>
-                </View>
-                <ProgressBar
-                  progress={item.accuracyPercent / 100}
-                  color={category?.accentColor ?? theme.primary}
-                />
-                <Text style={[styles.topicMeta, { color: theme.textMuted }]}>
-                  {item.attempts} attempts • {item.accuracyPercent}% accuracy • avg{' '}
-                  {item.averageSeconds}s/q
-                </Text>
-              </AppCard>
-            </FadeInView>
-          );
-        })}
       </View>
     </ScrollView>
   );
@@ -206,23 +224,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  topicChip: {
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  topicChipText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
   historyCard: {
     gap: 4,
+    borderRadius: RADIUS.lg,
   },
   historyTitle: {
     fontSize: 14.5,
@@ -231,19 +235,5 @@ const styles = StyleSheet.create({
   historyPoints: {
     fontSize: 12.5,
     fontWeight: '800',
-  },
-  topicCard: {
-    gap: SPACING.sm,
-  },
-  topicName: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  masteryBadge: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  topicMeta: {
-    fontSize: 12,
   },
 });

@@ -1,6 +1,7 @@
 import { QUIZ_CATEGORIES } from '../data';
 import {
   AnswerRecord,
+  QuizHistoryEntry,
   SmartRecommendation,
   SpacedRepetitionItem,
   TopicMastery,
@@ -105,5 +106,56 @@ export function updateStreakStats(stats: UserStats): UserStats {
     currentStreakDays: nextStreak,
     bestStreakDays: Math.max(stats.bestStreakDays, nextStreak),
     lastActiveDate: today,
+  };
+}
+
+export interface DailyActivityPoint {
+  date: string;
+  dayLabel: string;
+  answeredCount: number;
+  correctCount: number;
+  accuracyPercent: number;
+}
+
+const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+export function computeWeeklyActivity(
+  answerHistory: readonly AnswerRecord[],
+  now: Date = new Date()
+): DailyActivityPoint[] {
+  const days: DailyActivityPoint[] = [];
+
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
+    const iso = d.toISOString().slice(0, 10);
+    const dayRecords = answerHistory.filter((r) => r.answeredAt.slice(0, 10) === iso);
+    const answeredCount = dayRecords.length;
+    const correctCount = dayRecords.filter((r) => r.isCorrect).length;
+
+    days.push({
+      date: iso,
+      dayLabel: WEEKDAY_NAMES[d.getUTCDay()],
+      answeredCount,
+      correctCount,
+      accuracyPercent: calculateAccuracy(correctCount, answeredCount),
+    });
+  }
+
+  return days;
+}
+
+export function computeScoreImprovement(quizHistory: readonly QuizHistoryEntry[]): {
+  chronological: QuizHistoryEntry[];
+  improvementDelta: number;
+} {
+  const chronological = [...quizHistory].reverse();
+  if (chronological.length < 2) {
+    return { chronological, improvementDelta: 0 };
+  }
+  const first = chronological[0].accuracyPercent;
+  const latest = chronological[chronological.length - 1].accuracyPercent;
+  return {
+    chronological,
+    improvementDelta: latest - first,
   };
 }

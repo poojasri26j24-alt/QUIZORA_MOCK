@@ -1,6 +1,7 @@
 export * from './AmbientBackground';
 export * from './AppCard';
 export * from './FadeInView';
+export * from './InteractiveCharts';
 export * from './PrimaryButton';
 export * from './ProgressBar';
 export * from './SearchBar';
