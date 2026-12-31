@@ -1,0 +1,40 @@
+import { CategoryId, Difficulty } from './quiz';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export interface SpacedRepetitionItem {
+  questionId: string;
+  categoryId: CategoryId;
+  intervalDays: number;
+  easeFactor: number;
+  repetitions: number;
+  nextReviewAt: string;
+  lastResult: boolean;
+}
+
+export interface TopicMastery {
+  categoryId: CategoryId;
+  attempts: number;
+  correct: number;
+  accuracyPercent: number;
+  averageSeconds: number;
+  masteryLevel: 'Novice' | 'Developing' | 'Proficient' | 'Mastered';
+}
+
+export interface SmartRecommendation {
+  title: string;
+  reason: string;
+  recommendedMode: 'smart_adaptive' | 'weak_topic_review' | 'timed_sprint';
+  targetCategoryId: CategoryId | 'mixed';
+  priorityDifficulty: Difficulty;
+}
+
+export interface UserStats {
+  totalQuizzesCompleted: number;
+  totalQuestionsAnswered: number;
+  totalCorrect: number;
+  currentStreakDays: number;
+  bestStreakDays: number;
+  lastActiveDate: string | null;
+  readinessScore: number;
+}

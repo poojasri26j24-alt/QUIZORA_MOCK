@@ -1,0 +1,109 @@
+import { QUIZ_CATEGORIES } from '../data';
+import {
+  AnswerRecord,
+  SmartRecommendation,
+  SpacedRepetitionItem,
+  TopicMastery,
+  UserStats,
+} from '../types';
+import { calculateAccuracy, getTodayIsoDate } from '../utils';
+import { getDueQuestionIds } from './spacedRepetitionService';
+
+export function computeTopicMastery(answerHistory: readonly AnswerRecord[]): TopicMastery[] {
+  return QUIZ_CATEGORIES.map((category) => {
+    const records = answerHistory.filter((item) => item.categoryId === category.id);
+    const attempts = records.length;
+    const correct = records.filter((item) => item.isCorrect).length;
+    const accuracyPercent = calculateAccuracy(correct, attempts);
+    const averageSeconds =
+      attempts > 0
+        ? Math.round(records.reduce((sum, item) => sum + item.timeSpentSeconds, 0) / attempts)
+        : 0;
+
+    let masteryLevel: TopicMastery['masteryLevel'] = 'Novice';
+    if (attempts >= 3 && accuracyPercent >= 85) masteryLevel = 'Mastered';
+    else if (attempts >= 2 && accuracyPercent >= 70) masteryLevel = 'Proficient';
+    else if (attempts >= 1) masteryLevel = 'Developing';
+
+    return {
+      categoryId: category.id,
+      attempts,
+      correct,
+      accuracyPercent,
+      averageSeconds,
+      masteryLevel,
+    };
+  });
+}
+
+export function buildSmartRecommendation(
+  masteryList: readonly TopicMastery[],
+  reviewMap: Record<string, SpacedRepetitionItem>
+): SmartRecommendation {
+  const dueIds = getDueQuestionIds(reviewMap);
+  if (dueIds.length > 0) {
+    return {
+      title: `Review ${dueIds.length} Due Question${dueIds.length > 1 ? 's' : ''}`,
+      reason: 'Spaced repetition flagged missed or due items for high-retention recall.',
+      recommendedMode: 'weak_topic_review',
+      targetCategoryId: 'mixed',
+      priorityDifficulty: 'medium',
+    };
+  }
+
+  const attempted = masteryList.filter((m) => m.attempts > 0);
+  if (attempted.length === 0) {
+    return {
+      title: 'Start Smart Adaptive Warmup',
+      reason: 'QUIZORA calibrates difficulty in real time from your speed and accuracy.',
+      recommendedMode: 'smart_adaptive',
+      targetCategoryId: 'mixed',
+      priorityDifficulty: 'easy',
+    };
+  }
+
+  const weakest = [...attempted].sort((a, b) => a.accuracyPercent - b.accuracyPercent)[0];
+  const category = QUIZ_CATEGORIES.find((c) => c.id === weakest.categoryId);
+
+  if (weakest.accuracyPercent < 75) {
+    return {
+      title: `Boost ${category?.title ?? 'Weak Topic'}`,
+      reason: `Current accuracy is ${weakest.accuracyPercent}%. Targeted adaptive practice will raise your readiness score.`,
+      recommendedMode: 'smart_adaptive',
+      targetCategoryId: weakest.categoryId,
+      priorityDifficulty: 'easy',
+    };
+  }
+
+  return {
+    title: '60s Timed Speed Sprint',
+    reason: 'Your accuracy is strong across practiced topics. Challenge your recall speed.',
+    recommendedMode: 'timed_sprint',
+    targetCategoryId: 'mixed',
+    priorityDifficulty: 'hard',
+  };
+}
+
+export function updateStreakStats(stats: UserStats): UserStats {
+  const today = getTodayIsoDate();
+  if (stats.lastActiveDate === today) {
+    return stats;
+  }
+
+  let nextStreak = 1;
+  if (stats.lastActiveDate) {
+    const last = new Date(`${stats.lastActiveDate}T00:00:00Z`).getTime();
+    const current = new Date(`${today}T00:00:00Z`).getTime();
+    const diffDays = Math.round((current - last) / (24 * 60 * 60 * 1000));
+    if (diffDays === 1) {
+      nextStreak = stats.currentStreakDays + 1;
+    }
+  }
+
+  return {
+    ...stats,
+    currentStreakDays: nextStreak,
+    bestStreakDays: Math.max(stats.bestStreakDays, nextStreak),
+    lastActiveDate: today,
+  };
+}

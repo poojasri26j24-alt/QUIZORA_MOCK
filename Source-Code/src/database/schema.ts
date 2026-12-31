@@ -1,0 +1,33 @@
+import { AnswerRecord, SpacedRepetitionItem, ThemePreference, UserStats } from '../types';
+
+export const DB_SCHEMA_VERSION = 1;
+
+export const STORAGE_KEYS = {
+  APP_STATE: 'quizora.app_state.v1',
+} as const;
+
+export interface PersistedAppState {
+  schemaVersion: number;
+  themePreference: ThemePreference;
+  userStats: UserStats;
+  answerHistory: AnswerRecord[];
+  reviewMap: Record<string, SpacedRepetitionItem>;
+}
+
+export const DEFAULT_USER_STATS: UserStats = {
+  totalQuizzesCompleted: 0,
+  totalQuestionsAnswered: 0,
+  totalCorrect: 0,
+  currentStreakDays: 0,
+  bestStreakDays: 0,
+  lastActiveDate: null,
+  readinessScore: 0,
+};
+
+export const DEFAULT_APP_STATE: PersistedAppState = {
+  schemaVersion: DB_SCHEMA_VERSION,
+  themePreference: 'system',
+  userStats: DEFAULT_USER_STATS,
+  answerHistory: [],
+  reviewMap: {},
+};

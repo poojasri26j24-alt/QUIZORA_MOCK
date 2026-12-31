@@ -1,0 +1,235 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
+import {
+  DEFAULT_APP_STATE,
+  PersistedAppState,
+  loadAppState,
+  resetAppState,
+  saveAppState,
+} from '../database';
+import {
+  createQuizSession,
+  reorderRemainingForAdaptive,
+  updateReviewSchedule,
+  updateStreakStats,
+} from '../services';
+import {
+  AnswerRecord,
+  CategoryId,
+  QuizMode,
+  QuizSession,
+  ThemePreference,
+} from '../types';
+import { calculateReadinessScore } from '../utils';
+
+interface QuizStoreState extends PersistedAppState {
+  isHydrated: boolean;
+  activeSession: QuizSession | null;
+}
+
+type QuizAction =
+  | { type: 'HYDRATE'; payload: PersistedAppState }
+  | { type: 'START_SESSION'; payload: QuizSession }
+  | { type: 'SUBMIT_ANSWER'; payload: { selectedIndex: number; timeSpentSeconds: number } }
+  | { type: 'NEXT_QUESTION' }
+  | { type: 'END_SESSION' }
+  | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'RESET_ALL'; payload: PersistedAppState };
+
+const initialState: QuizStoreState = {
+  ...DEFAULT_APP_STATE,
+  isHydrated: false,
+  activeSession: null,
+};
+
+function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState {
+  switch (action.type) {
+    case 'HYDRATE':
+      return { ...state, ...action.payload, isHydrated: true };
+
+    case 'START_SESSION':
+      return { ...state, activeSession: action.payload };
+
+    case 'SUBMIT_ANSWER': {
+      const session = state.activeSession;
+      if (!session) return state;
+
+      const question = session.questions[session.currentIndex];
+      if (!question) return state;
+
+      const isCorrect = action.payload.selectedIndex === question.correctIndex;
+      const record: AnswerRecord = {
+        questionId: question.id,
+        categoryId: question.categoryId,
+        difficulty: question.difficulty,
+        selectedIndex: action.payload.selectedIndex,
+        isCorrect,
+        timeSpentSeconds: action.payload.timeSpentSeconds,
+        answeredAt: new Date().toISOString(),
+      };
+
+      const updatedSession = reorderRemainingForAdaptive({
+        ...session,
+        answers: [...session.answers, record],
+      });
+
+      const updatedReviewItem = updateReviewSchedule(
+        state.reviewMap[question.id],
+        question.id,
+        question.categoryId,
+        isCorrect
+      );
+
+      const streakUpdated = updateStreakStats(state.userStats);
+      const nextStats = {
+        ...streakUpdated,
+        totalQuestionsAnswered: streakUpdated.totalQuestionsAnswered + 1,
+        totalCorrect: streakUpdated.totalCorrect + (isCorrect ? 1 : 0),
+      };
+      nextStats.readinessScore = calculateReadinessScore(nextStats);
+
+      return {
+        ...state,
+        activeSession: updatedSession,
+        userStats: nextStats,
+        answerHistory: [...state.answerHistory, record],
+        reviewMap: {
+          ...state.reviewMap,
+          [question.id]: updatedReviewItem,
+        },
+      };
+    }
+
+    case 'NEXT_QUESTION': {
+      const session = state.activeSession;
+      if (!session) return state;
+      const nextIndex = session.currentIndex + 1;
+      if (nextIndex >= session.questions.length) {
+        return {
+          ...state,
+          activeSession: {
+            ...session,
+            completedAt: new Date().toISOString(),
+          },
+          userStats: {
+            ...state.userStats,
+            totalQuizzesCompleted: state.userStats.totalQuizzesCompleted + 1,
+          },
+        };
+      }
+      return {
+        ...state,
+        activeSession: {
+          ...session,
+          currentIndex: nextIndex,
+        },
+      };
+    }
+
+    case 'END_SESSION':
+      return { ...state, activeSession: null };
+
+    case 'SET_THEME':
+      return { ...state, themePreference: action.payload };
+
+    case 'RESET_ALL':
+      return { ...action.payload, isHydrated: true, activeSession: null };
+
+    default:
+      return state;
+  }
+}
+
+interface QuizStoreContextValue {
+  state: QuizStoreState;
+  startQuiz: (mode: QuizMode, categoryId?: CategoryId | 'mixed') => void;
+  submitAnswer: (selectedIndex: number, timeSpentSeconds: number) => void;
+  nextQuestion: () => void;
+  endQuiz: () => void;
+  setThemePreference: (theme: ThemePreference) => void;
+  resetProgress: () => void;
+}
+
+const QuizStoreContext = createContext<QuizStoreContextValue | null>(null);
+
+export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = useReducer(quizReducer, initialState);
+
+  useEffect(() => {
+    const loaded = loadAppState();
+    dispatch({ type: 'HYDRATE', payload: loaded });
+  }, []);
+
+  useEffect(() => {
+    if (!state.isHydrated) return;
+    saveAppState({
+      schemaVersion: state.schemaVersion,
+      themePreference: state.themePreference,
+      userStats: state.userStats,
+      answerHistory: state.answerHistory,
+      reviewMap: state.reviewMap,
+    });
+  }, [
+    state.isHydrated,
+    state.schemaVersion,
+    state.themePreference,
+    state.userStats,
+    state.answerHistory,
+    state.reviewMap,
+  ]);
+
+  const startQuiz = useCallback(
+    (mode: QuizMode, categoryId: CategoryId | 'mixed' = 'mixed') => {
+      const session = createQuizSession({
+        mode,
+        categoryId,
+        reviewMap: state.reviewMap,
+      });
+      dispatch({ type: 'START_SESSION', payload: session });
+    },
+    [state.reviewMap]
+  );
+
+  const submitAnswer = useCallback((selectedIndex: number, timeSpentSeconds: number) => {
+    dispatch({ type: 'SUBMIT_ANSWER', payload: { selectedIndex, timeSpentSeconds } });
+  }, []);
+
+  const nextQuestion = useCallback(() => {
+    dispatch({ type: 'NEXT_QUESTION' });
+  }, []);
+
+  const endQuiz = useCallback(() => {
+    dispatch({ type: 'END_SESSION' });
+  }, []);
+
+  const setThemePreference = useCallback((theme: ThemePreference) => {
+    dispatch({ type: 'SET_THEME', payload: theme });
+  }, []);
+
+  const resetProgress = useCallback(() => {
+    const fresh = resetAppState();
+    dispatch({ type: 'RESET_ALL', payload: fresh });
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      state,
+      startQuiz,
+      submitAnswer,
+      nextQuestion,
+      endQuiz,
+      setThemePreference,
+      resetProgress,
+    }),
+    [state, startQuiz, submitAnswer, nextQuestion, endQuiz, setThemePreference, resetProgress]
+  );
+
+  return <QuizStoreContext.Provider value={value}>{children}</QuizStoreContext.Provider>;
+}
+
+export function useQuizStore(): QuizStoreContextValue {
+  const ctx = useContext(QuizStoreContext);
+  if (!ctx) {
+    throw new Error('useQuizStore must be used inside QuizStoreProvider');
+  }
+  return ctx;
+}
