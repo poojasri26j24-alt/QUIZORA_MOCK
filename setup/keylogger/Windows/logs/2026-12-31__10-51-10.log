@@ -14,3 +14,7 @@ git_commit_-m_[LSHIFT]'[LSHIFT]Inti[BACKSPACE][BACKSPACE]itial_[LSHIFT]Setup_[LS
 git_branch_-[LSHIFT]M_main
 git_push_-u_origin_main
 git_pull_origin_main_--allow-unrelated-histories
+git_add_.
+f[BACKSPACE]git_commit_-m_[LSHIFT]'Ini[BACKSPACE][BACKSPACE]nitila_[LSHIFT]Setup_of_the_projc[BACKSPACE]ect[LSHIFT]'
+git_push_-u_origin_main
+[LSHIFT]PROMPT_1_-_[LSHIFT]ANALYSE_[LSHIFT]AND_IN

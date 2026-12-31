@@ -1,20 +1,12 @@
-# Source-Code/
+# Source-Code/ (QUIZORA)
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+The React Native + Expo + TypeScript application lives here. All Expo and npm commands run from this folder.
 
 ```powershell
 cd Source-Code
-flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
-flutter build apk --release
+npm install
+npm start          # Expo dev server
+npm run android    # Android device / emulator
+npm run web        # Web preview
+npx tsc --noEmit   # TypeScript type-check
 ```
-
-## Starting a new project here
-
-If this folder is empty, scaffold the app in place:
-
-```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
-```
-
