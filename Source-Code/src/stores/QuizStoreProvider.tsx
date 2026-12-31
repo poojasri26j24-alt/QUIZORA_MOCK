@@ -33,6 +33,7 @@ type QuizAction =
   | { type: 'SELECT_DRAFT_ANSWER'; payload: { questionId: string; selectedIndex: number } }
   | { type: 'GO_TO_QUESTION'; payload: number }
   | { type: 'FINALIZE_QUIZ'; payload: { totalElapsedSeconds: number } }
+  | { type: 'RETRY_QUIZ'; payload: { wrongOnly: boolean } }
   | { type: 'SUBMIT_ANSWER'; payload: { selectedIndex: number; timeSpentSeconds: number } }
   | { type: 'NEXT_QUESTION' }
   | { type: 'END_SESSION' }
@@ -93,7 +94,7 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
 
     case 'FINALIZE_QUIZ': {
       const session = state.activeSession;
-      if (!session) return state;
+      if (!session || session.completedAt) return state;
       const nowIso = new Date().toISOString();
       const today = nowIso.slice(0, 10);
       const avgSeconds = Math.max(
@@ -164,6 +165,32 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
         userStats: nextStats,
         answerHistory: [...state.answerHistory, ...records],
         reviewMap: nextReviewMap,
+      };
+    }
+
+    case 'RETRY_QUIZ': {
+      const session = state.activeSession;
+      if (!session) return state;
+      const wrongIds = new Set(
+        session.answers.filter((a) => !a.isCorrect).map((a) => a.questionId)
+      );
+      const sourceQuestions =
+        action.payload.wrongOnly && wrongIds.size > 0
+          ? session.questions.filter((q) => wrongIds.has(q.id))
+          : session.questions;
+
+      return {
+        ...state,
+        activeSession: {
+          ...session,
+          id: `session_${Date.now()}`,
+          questions: sourceQuestions,
+          currentIndex: 0,
+          answers: [],
+          draftSelections: {},
+          startedAt: new Date().toISOString(),
+          completedAt: undefined,
+        },
       };
     }
 
@@ -341,6 +368,7 @@ interface QuizStoreContextValue {
   selectDraftAnswer: (questionId: string, selectedIndex: number) => void;
   goToQuestion: (index: number) => void;
   finalizeQuiz: (totalElapsedSeconds: number) => void;
+  retryQuiz: (wrongOnly?: boolean) => void;
   submitAnswer: (selectedIndex: number, timeSpentSeconds: number) => void;
   nextQuestion: () => void;
   endQuiz: () => void;
@@ -426,6 +454,10 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'FINALIZE_QUIZ', payload: { totalElapsedSeconds } });
   }, []);
 
+  const retryQuiz = useCallback((wrongOnly: boolean = false) => {
+    dispatch({ type: 'RETRY_QUIZ', payload: { wrongOnly } });
+  }, []);
+
   const submitAnswer = useCallback((selectedIndex: number, timeSpentSeconds: number) => {
     dispatch({ type: 'SUBMIT_ANSWER', payload: { selectedIndex, timeSpentSeconds } });
   }, []);
@@ -482,6 +514,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       selectDraftAnswer,
       goToQuestion,
       finalizeQuiz,
+      retryQuiz,
       submitAnswer,
       nextQuestion,
       endQuiz,
@@ -501,6 +534,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       selectDraftAnswer,
       goToQuestion,
       finalizeQuiz,
+      retryQuiz,
       submitAnswer,
       nextQuestion,
       endQuiz,
