@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
-import { AppCard, FadeInView, PrimaryButton, ProgressBar } from '../components';
+import { AppCard, FadeInView, PrimaryButton, ProgressBar, StatPill } from '../components';
 import { useAppTheme, useQuizTimer, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';
 import { calculateAccuracy, formatDuration } from '../utils';
@@ -25,6 +25,7 @@ export function QuizPlayScreen() {
   const [hoveredOption, setHoveredOption] = useState<number | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<'wrong' | 'all'>('wrong');
+  const [showReviewList, setShowReviewList] = useState(true);
   const isCompleted = Boolean(session?.completedAt);
 
   useEffect(() => {
@@ -39,8 +40,11 @@ export function QuizPlayScreen() {
 
   if (isCompleted) {
     const correctCount = session.answers.filter((a) => a.isCorrect).length;
-    const wrongCount = session.answers.length - correctCount;
+    const unansweredCount = session.answers.filter((a) => a.selectedIndex < 0).length;
+    const incorrectCount = session.answers.length - correctCount - unansweredCount;
+    const wrongOrUnansweredCount = incorrectCount + unansweredCount;
     const accuracy = calculateAccuracy(correctCount, session.answers.length);
+    const sessionPoints = correctCount * 20 + incorrectCount * 5;
 
     const reviewItems = session.questions
       .map((q, idx) => ({ question: q, answer: session.answers[idx], index: idx }))
@@ -57,29 +61,44 @@ export function QuizPlayScreen() {
               <View
                 style={[
                   styles.badgePill,
-                  { backgroundColor: wrongCount === 0 ? theme.successSoft : theme.goldSoft },
+                  {
+                    backgroundColor:
+                      wrongOrUnansweredCount === 0 ? theme.successSoft : theme.goldSoft,
+                  },
                 ]}
               >
                 <Text
                   style={[
                     TYPOGRAPHY.eyebrow,
-                    { color: wrongCount === 0 ? theme.success : theme.gold },
+                    { color: wrongOrUnansweredCount === 0 ? theme.success : theme.gold },
                   ]}
                 >
-                  {wrongCount === 0 ? 'PERFECT SCORE!' : 'FINAL QUIZ RESULTS'}
+                  {wrongOrUnansweredCount === 0 ? 'PERFECT SCORE!' : 'QUIZ RESULTS'}
                 </Text>
               </View>
+
               <Text style={[styles.summaryScore, { color: theme.text }]}>
                 {correctCount} / {session.answers.length}
               </Text>
               <Text style={[TYPOGRAPHY.body, styles.summarySub, { color: theme.textMuted }]}>
-                Accuracy {accuracy}% • Wrong: {wrongCount} • Total: {state.userStats.totalPoints} pts
+                Accuracy {accuracy}% • +{sessionPoints} pts • Time {formatDuration(elapsedSeconds)}
               </Text>
 
+              <View style={styles.kpiRow}>
+                <StatPill label="Correct" value={`${correctCount}`} accent={theme.success} />
+                <StatPill label="Incorrect" value={`${incorrectCount}`} accent={theme.danger} />
+                <StatPill label="Unanswered" value={`${unansweredCount}`} accent={theme.gold} />
+                <StatPill
+                  label="Time Taken"
+                  value={formatDuration(elapsedSeconds)}
+                  accent={theme.primary}
+                />
+              </View>
+
               <View style={styles.summaryActions}>
-                {wrongCount > 0 && (
+                {wrongOrUnansweredCount > 0 && (
                   <PrimaryButton
-                    label={`Re-attempt Wrong Answers (${wrongCount}) →`}
+                    label={`Retry Wrong Answers (${wrongOrUnansweredCount}) →`}
                     onPress={() => {
                       resetTimer();
                       retryQuiz(true);
@@ -87,127 +106,173 @@ export function QuizPlayScreen() {
                   />
                 )}
                 <PrimaryButton
-                  label="Re-attempt Full Quiz"
-                  variant={wrongCount > 0 ? 'secondary' : 'primary'}
+                  label="Retry Full Quiz"
+                  variant={wrongOrUnansweredCount > 0 ? 'secondary' : 'primary'}
                   onPress={() => {
                     resetTimer();
                     retryQuiz(false);
                   }}
                 />
                 <PrimaryButton
-                  label="Revisit Cultural Guides"
+                  label={showReviewList ? 'Hide Answer Review' : 'View Answer Review'}
+                  variant="outline"
+                  onPress={() => setShowReviewList((prev) => !prev)}
+                />
+                <PrimaryButton
+                  label="Go to Home"
                   variant="outline"
                   onPress={() => {
                     endQuiz();
-                    router.replace('/learn');
+                    router.replace('/');
                   }}
                 />
-                <PrimaryButton label="Return to Dashboard" variant="outline" onPress={endQuiz} />
               </View>
             </AppCard>
           </FadeInView>
 
-          <View style={styles.reviewFilterRow}>
-            <Pressable
-              onPress={() => setReviewFilter('wrong')}
-              style={[
-                styles.filterTab,
-                {
-                  backgroundColor:
-                    reviewFilter === 'wrong' ? theme.dangerSoft : theme.glassSurface,
-                  borderColor: reviewFilter === 'wrong' ? theme.danger : theme.glassBorder,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  { color: reviewFilter === 'wrong' ? theme.danger : theme.textMuted },
-                ]}
-              >
-                Wrong Answers ({wrongCount})
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => setReviewFilter('all')}
-              style={[
-                styles.filterTab,
-                {
-                  backgroundColor:
-                    reviewFilter === 'all' ? theme.primarySoft : theme.glassSurface,
-                  borderColor: reviewFilter === 'all' ? theme.primary : theme.glassBorder,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  { color: reviewFilter === 'all' ? theme.primary : theme.textMuted },
-                ]}
-              >
-                All Questions ({session.answers.length})
-              </Text>
-            </Pressable>
-          </View>
-
-          {reviewItems.length === 0 ? (
-            <AppCard>
-              <Text style={[TYPOGRAPHY.body, { color: theme.success, textAlign: 'center' }]}>
-                No wrong answers in this session! Switch to “All Questions” to review explanations.
-              </Text>
-            </AppCard>
-          ) : (
-            reviewItems.map(({ question: q, answer, index: idx }) => {
-              const isCorrect = answer?.isCorrect ?? false;
-              return (
-                <FadeInView key={q.id} delay={Math.min(idx * 40, 240)}>
-                  <AppCard
+          {showReviewList && (
+            <>
+              <View style={styles.reviewFilterRow}>
+                <Pressable
+                  onPress={() => setReviewFilter('wrong')}
+                  style={[
+                    styles.filterTab,
+                    {
+                      backgroundColor:
+                        reviewFilter === 'wrong' ? theme.dangerSoft : theme.glassSurface,
+                      borderColor:
+                        reviewFilter === 'wrong' ? theme.danger : theme.glassBorder,
+                    },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.reviewCard,
-                      { borderColor: isCorrect ? theme.success : theme.danger },
+                      styles.filterTabText,
+                      { color: reviewFilter === 'wrong' ? theme.danger : theme.textMuted },
                     ]}
                   >
-                    <View style={styles.reviewHeader}>
-                      <Text
+                    Wrong / Unanswered ({wrongOrUnansweredCount})
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => setReviewFilter('all')}
+                  style={[
+                    styles.filterTab,
+                    {
+                      backgroundColor:
+                        reviewFilter === 'all' ? theme.primarySoft : theme.glassSurface,
+                      borderColor:
+                        reviewFilter === 'all' ? theme.primary : theme.glassBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterTabText,
+                      { color: reviewFilter === 'all' ? theme.primary : theme.textMuted },
+                    ]}
+                  >
+                    All Questions ({session.answers.length})
+                  </Text>
+                </Pressable>
+              </View>
+
+              {reviewItems.length === 0 ? (
+                <AppCard>
+                  <Text style={[TYPOGRAPHY.body, { color: theme.success, textAlign: 'center' }]}>
+                    All questions answered correctly! Switch to “All Questions” to review explanations.
+                  </Text>
+                </AppCard>
+              ) : (
+                reviewItems.map(({ question: q, answer, index: idx }) => {
+                  const isCorrect = answer?.isCorrect ?? false;
+                  const isUnanswered = (answer?.selectedIndex ?? -1) < 0;
+                  return (
+                    <FadeInView key={q.id} delay={Math.min(idx * 40, 240)}>
+                      <AppCard
                         style={[
-                          TYPOGRAPHY.eyebrow,
-                          { color: isCorrect ? theme.success : theme.danger },
+                          styles.reviewCard,
+                          {
+                            borderColor: isCorrect
+                              ? theme.success
+                              : isUnanswered
+                                ? theme.gold
+                                : theme.danger,
+                          },
                         ]}
                       >
-                        Q{idx + 1} • {isCorrect ? 'CORRECT ✓' : 'WRONG ANSWER ✕'}
-                      </Text>
-                      <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-                        {q.difficulty.toUpperCase()}
-                      </Text>
-                    </View>
+                        <View style={styles.reviewHeader}>
+                          <Text
+                            style={[
+                              TYPOGRAPHY.eyebrow,
+                              {
+                                color: isCorrect
+                                  ? theme.success
+                                  : isUnanswered
+                                    ? theme.gold
+                                    : theme.danger,
+                              },
+                            ]}
+                          >
+                            Q{idx + 1} •{' '}
+                            {isCorrect
+                              ? 'CORRECT ✓'
+                              : isUnanswered
+                                ? 'UNANSWERED'
+                                : 'INCORRECT ✕'}
+                          </Text>
+                          <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
+                            {q.difficulty.toUpperCase()}
+                          </Text>
+                        </View>
 
-                    <Text style={[styles.reviewPrompt, { color: theme.text }]}>{q.prompt}</Text>
-                    <Text
-                      style={[
-                        TYPOGRAPHY.caption,
-                        { color: isCorrect ? theme.success : theme.danger },
-                      ]}
-                    >
-                      Your answer: {q.options[answer?.selectedIndex ?? 0]}
-                    </Text>
-                    {!isCorrect && (
-                      <Text style={[TYPOGRAPHY.caption, { color: theme.success }]}>
-                        Correct answer: {q.options[q.correctIndex]}
-                      </Text>
-                    )}
-                    <View style={[styles.explainBox, { backgroundColor: theme.surfaceElevated }]}>
-                      <Text style={[TYPOGRAPHY.eyebrow, { color: theme.primary, marginBottom: 2 }]}>
-                        EXPLANATION
-                      </Text>
-                      <Text style={[TYPOGRAPHY.caption, { color: theme.text }]}>
-                        {q.explanation}
-                      </Text>
-                    </View>
-                  </AppCard>
-                </FadeInView>
-              );
-            })
+                        <Text style={[styles.reviewPrompt, { color: theme.text }]}>
+                          {q.prompt}
+                        </Text>
+                        <Text
+                          style={[
+                            TYPOGRAPHY.caption,
+                            {
+                              color: isCorrect
+                                ? theme.success
+                                : isUnanswered
+                                  ? theme.gold
+                                  : theme.danger,
+                            },
+                          ]}
+                        >
+                          Your answer:{' '}
+                          {isUnanswered
+                            ? 'Not answered'
+                            : q.options[answer.selectedIndex]}
+                        </Text>
+                        {!isCorrect && (
+                          <Text style={[TYPOGRAPHY.caption, { color: theme.success }]}>
+                            Correct answer: {q.options[q.correctIndex]}
+                          </Text>
+                        )}
+                        <View
+                          style={[styles.explainBox, { backgroundColor: theme.surfaceElevated }]}
+                        >
+                          <Text
+                            style={[
+                              TYPOGRAPHY.eyebrow,
+                              { color: theme.primary, marginBottom: 2 },
+                            ]}
+                          >
+                            EXPLANATION
+                          </Text>
+                          <Text style={[TYPOGRAPHY.caption, { color: theme.text }]}>
+                            {q.explanation}
+                          </Text>
+                        </View>
+                      </AppCard>
+                    </FadeInView>
+                  );
+                })
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -441,7 +506,13 @@ const styles = StyleSheet.create({
   },
   summarySub: {
     textAlign: 'center',
-    marginBottom: SPACING.sm,
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+    width: '100%',
+    marginVertical: SPACING.xs,
   },
   summaryActions: {
     width: '100%',

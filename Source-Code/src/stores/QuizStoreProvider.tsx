@@ -103,13 +103,13 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
       );
 
       const records: AnswerRecord[] = session.questions.map((q) => {
-        const selectedIndex = session.draftSelections[q.id] ?? 0;
+        const selectedIndex = session.draftSelections[q.id] ?? -1;
         return {
           questionId: q.id,
           categoryId: q.categoryId,
           difficulty: q.difficulty,
           selectedIndex,
-          isCorrect: selectedIndex === q.correctIndex,
+          isCorrect: selectedIndex >= 0 && selectedIndex === q.correctIndex,
           timeSpentSeconds: avgSeconds,
           answeredAt: nowIso,
         };
