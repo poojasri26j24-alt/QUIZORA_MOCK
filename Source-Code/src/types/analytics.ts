@@ -29,6 +29,18 @@ export interface SmartRecommendation {
   priorityDifficulty: Difficulty;
 }
 
+export interface QuizHistoryEntry {
+  id: string;
+  mode: string;
+  categoryId: CategoryId | 'mixed';
+  correctCount: number;
+  totalCount: number;
+  accuracyPercent: number;
+  pointsEarned: number;
+  durationSeconds: number;
+  completedAt: string;
+}
+
 export interface AchievementBadge {
   id: string;
   title: string;

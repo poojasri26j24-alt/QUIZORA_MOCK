@@ -17,11 +17,12 @@ import {
   AnswerRecord,
   CategoryId,
   Difficulty,
+  QuizHistoryEntry,
   QuizMode,
   QuizSession,
   ThemePreference,
 } from '../types';
-import { calculateReadinessScore } from '../utils';
+import { calculateAccuracy, calculateReadinessScore } from '../utils';
 
 interface QuizStoreState extends PersistedAppState {
   isHydrated: boolean;
@@ -174,6 +175,19 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
         totalPoints: preBadgeStats.totalPoints + badgeResult.newlyAwardedPoints,
       };
 
+      const historyEntry: QuizHistoryEntry = {
+        id: session.id,
+        mode: session.mode,
+        categoryId: session.categoryId,
+        correctCount,
+        totalCount: records.length,
+        accuracyPercent: calculateAccuracy(correctCount, records.length),
+        pointsEarned:
+          earnedPoints + (shouldAwardDailyBonus ? 50 : 0) + badgeResult.newlyAwardedPoints,
+        durationSeconds: action.payload.totalElapsedSeconds,
+        completedAt: nowIso,
+      };
+
       return {
         ...state,
         activeSession: {
@@ -183,6 +197,7 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
         },
         userStats: nextStats,
         answerHistory: [...state.answerHistory, ...records],
+        quizHistory: [historyEntry, ...state.quizHistory].slice(0, 20),
         reviewMap: nextReviewMap,
         unlockedBadgeIds: badgeResult.unlockedBadgeIds,
         claimedRewardIds: badgeResult.claimedRewardIds,
@@ -454,6 +469,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       themePreference: state.themePreference,
       userStats: state.userStats,
       answerHistory: state.answerHistory,
+      quizHistory: state.quizHistory,
       reviewMap: state.reviewMap,
       bookmarkedQuestionIds: state.bookmarkedQuestionIds,
       favoriteCategoryIds: state.favoriteCategoryIds,
@@ -469,6 +485,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     state.themePreference,
     state.userStats,
     state.answerHistory,
+    state.quizHistory,
     state.reviewMap,
     state.bookmarkedQuestionIds,
     state.favoriteCategoryIds,
