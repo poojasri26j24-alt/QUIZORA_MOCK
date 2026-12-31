@@ -4,6 +4,7 @@ import {
   QuizHistoryEntry,
   SpacedRepetitionItem,
   ThemePreference,
+  UserProfile,
   UserStats,
 } from '../types';
 
@@ -17,6 +18,9 @@ export interface PersistedAppState {
   schemaVersion: number;
   hasCompletedOnboarding: boolean;
   themePreference: ThemePreference;
+  soundEnabled: boolean;
+  notificationsEnabled: boolean;
+  userProfile: UserProfile;
   userStats: UserStats;
   answerHistory: AnswerRecord[];
   quizHistory: QuizHistoryEntry[];
@@ -28,6 +32,13 @@ export interface PersistedAppState {
   unlockedBadgeIds: string[];
   claimedRewardIds: string[];
 }
+
+export const DEFAULT_USER_PROFILE: UserProfile = {
+  displayName: 'Cultural Explorer',
+  bio: 'Discovering world heritage, scripts & living traditions',
+  favoriteRegion: 'India & Global',
+  avatarEmoji: '✦',
+};
 
 export const DEFAULT_USER_STATS: UserStats = {
   totalQuizzesCompleted: 0,
@@ -48,6 +59,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   schemaVersion: DB_SCHEMA_VERSION,
   hasCompletedOnboarding: false,
   themePreference: 'system',
+  soundEnabled: true,
+  notificationsEnabled: true,
+  userProfile: DEFAULT_USER_PROFILE,
   userStats: DEFAULT_USER_STATS,
   answerHistory: [],
   quizHistory: [],

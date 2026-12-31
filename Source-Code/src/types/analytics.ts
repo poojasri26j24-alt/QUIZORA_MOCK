@@ -29,6 +29,13 @@ export interface SmartRecommendation {
   priorityDifficulty: Difficulty;
 }
 
+export interface UserProfile {
+  displayName: string;
+  bio: string;
+  favoriteRegion: string;
+  avatarEmoji: string;
+}
+
 export interface QuizHistoryEntry {
   id: string;
   mode: string;

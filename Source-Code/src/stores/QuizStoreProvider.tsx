@@ -21,6 +21,7 @@ import {
   QuizMode,
   QuizSession,
   ThemePreference,
+  UserProfile,
 } from '../types';
 import { calculateAccuracy, calculateReadinessScore } from '../utils';
 
@@ -40,6 +41,10 @@ type QuizAction =
   | { type: 'NEXT_QUESTION' }
   | { type: 'END_SESSION' }
   | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'SET_SOUND_ENABLED'; payload: boolean }
+  | { type: 'SET_NOTIFICATIONS_ENABLED'; payload: boolean }
+  | { type: 'CLEAR_BOOKMARKS' }
+  | { type: 'UPDATE_PROFILE'; payload: Partial<UserProfile> }
   | { type: 'SET_DAILY_GOAL'; payload: number }
   | { type: 'TOGGLE_BOOKMARK'; payload: string }
   | { type: 'TOGGLE_FAVORITE_CATEGORY'; payload: CategoryId }
@@ -331,6 +336,24 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
     case 'SET_THEME':
       return { ...state, themePreference: action.payload };
 
+    case 'SET_SOUND_ENABLED':
+      return { ...state, soundEnabled: action.payload };
+
+    case 'SET_NOTIFICATIONS_ENABLED':
+      return { ...state, notificationsEnabled: action.payload };
+
+    case 'CLEAR_BOOKMARKS':
+      return { ...state, bookmarkedQuestionIds: [] };
+
+    case 'UPDATE_PROFILE':
+      return {
+        ...state,
+        userProfile: {
+          ...state.userProfile,
+          ...action.payload,
+        },
+      };
+
     case 'SET_DAILY_GOAL':
       return {
         ...state,
@@ -441,6 +464,10 @@ interface QuizStoreContextValue {
   nextQuestion: () => void;
   endQuiz: () => void;
   setThemePreference: (theme: ThemePreference) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  setNotificationsEnabled: (enabled: boolean) => void;
+  clearBookmarks: () => void;
+  updateProfile: (patch: Partial<UserProfile>) => void;
   setDailyGoal: (target: number) => void;
   toggleBookmark: (questionId: string) => void;
   toggleFavoriteCategory: (categoryId: CategoryId) => void;
@@ -467,6 +494,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       schemaVersion: state.schemaVersion,
       hasCompletedOnboarding: state.hasCompletedOnboarding,
       themePreference: state.themePreference,
+      soundEnabled: state.soundEnabled,
+      notificationsEnabled: state.notificationsEnabled,
+      userProfile: state.userProfile,
       userStats: state.userStats,
       answerHistory: state.answerHistory,
       quizHistory: state.quizHistory,
@@ -483,6 +513,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     state.schemaVersion,
     state.hasCompletedOnboarding,
     state.themePreference,
+    state.soundEnabled,
+    state.notificationsEnabled,
+    state.userProfile,
     state.userStats,
     state.answerHistory,
     state.quizHistory,
@@ -548,6 +581,22 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_THEME', payload: theme });
   }, []);
 
+  const setSoundEnabled = useCallback((enabled: boolean) => {
+    dispatch({ type: 'SET_SOUND_ENABLED', payload: enabled });
+  }, []);
+
+  const setNotificationsEnabled = useCallback((enabled: boolean) => {
+    dispatch({ type: 'SET_NOTIFICATIONS_ENABLED', payload: enabled });
+  }, []);
+
+  const clearBookmarks = useCallback(() => {
+    dispatch({ type: 'CLEAR_BOOKMARKS' });
+  }, []);
+
+  const updateProfile = useCallback((patch: Partial<UserProfile>) => {
+    dispatch({ type: 'UPDATE_PROFILE', payload: patch });
+  }, []);
+
   const setDailyGoal = useCallback((target: number) => {
     dispatch({ type: 'SET_DAILY_GOAL', payload: target });
   }, []);
@@ -593,6 +642,10 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       nextQuestion,
       endQuiz,
       setThemePreference,
+      setSoundEnabled,
+      setNotificationsEnabled,
+      clearBookmarks,
+      updateProfile,
       setDailyGoal,
       toggleBookmark,
       toggleFavoriteCategory,
@@ -613,6 +666,10 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       nextQuestion,
       endQuiz,
       setThemePreference,
+      setSoundEnabled,
+      setNotificationsEnabled,
+      clearBookmarks,
+      updateProfile,
       setDailyGoal,
       toggleBookmark,
       toggleFavoriteCategory,
