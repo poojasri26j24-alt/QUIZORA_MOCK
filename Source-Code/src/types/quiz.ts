@@ -67,6 +67,7 @@ export interface QuizSession {
   questions: Question[];
   currentIndex: number;
   answers: AnswerRecord[];
+  draftSelections: Record<string, number>;
   currentDifficulty: Difficulty;
   startedAt: string;
   completedAt?: string;

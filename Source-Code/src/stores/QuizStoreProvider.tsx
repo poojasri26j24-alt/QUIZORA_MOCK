@@ -30,6 +30,9 @@ interface QuizStoreState extends PersistedAppState {
 type QuizAction =
   | { type: 'HYDRATE'; payload: PersistedAppState }
   | { type: 'START_SESSION'; payload: QuizSession }
+  | { type: 'SELECT_DRAFT_ANSWER'; payload: { questionId: string; selectedIndex: number } }
+  | { type: 'GO_TO_QUESTION'; payload: number }
+  | { type: 'FINALIZE_QUIZ'; payload: { totalElapsedSeconds: number } }
   | { type: 'SUBMIT_ANSWER'; payload: { selectedIndex: number; timeSpentSeconds: number } }
   | { type: 'NEXT_QUESTION' }
   | { type: 'END_SESSION' }
@@ -56,6 +59,113 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
 
     case 'START_SESSION':
       return { ...state, activeSession: action.payload };
+
+    case 'SELECT_DRAFT_ANSWER': {
+      const session = state.activeSession;
+      if (!session) return state;
+      return {
+        ...state,
+        activeSession: {
+          ...session,
+          draftSelections: {
+            ...session.draftSelections,
+            [action.payload.questionId]: action.payload.selectedIndex,
+          },
+        },
+      };
+    }
+
+    case 'GO_TO_QUESTION': {
+      const session = state.activeSession;
+      if (!session) return state;
+      const clamped = Math.max(
+        0,
+        Math.min(session.questions.length - 1, action.payload)
+      );
+      return {
+        ...state,
+        activeSession: {
+          ...session,
+          currentIndex: clamped,
+        },
+      };
+    }
+
+    case 'FINALIZE_QUIZ': {
+      const session = state.activeSession;
+      if (!session) return state;
+      const nowIso = new Date().toISOString();
+      const today = nowIso.slice(0, 10);
+      const avgSeconds = Math.max(
+        1,
+        Math.round(action.payload.totalElapsedSeconds / Math.max(1, session.questions.length))
+      );
+
+      const records: AnswerRecord[] = session.questions.map((q) => {
+        const selectedIndex = session.draftSelections[q.id] ?? 0;
+        return {
+          questionId: q.id,
+          categoryId: q.categoryId,
+          difficulty: q.difficulty,
+          selectedIndex,
+          isCorrect: selectedIndex === q.correctIndex,
+          timeSpentSeconds: avgSeconds,
+          answeredAt: nowIso,
+        };
+      });
+
+      const nextReviewMap = { ...state.reviewMap };
+      let earnedPoints = 0;
+      let correctCount = 0;
+      records.forEach((rec) => {
+        if (rec.isCorrect) {
+          correctCount += 1;
+          earnedPoints += 20 + (rec.timeSpentSeconds <= 10 ? 10 : 0);
+        } else {
+          earnedPoints += 5;
+        }
+        nextReviewMap[rec.questionId] = updateReviewSchedule(
+          nextReviewMap[rec.questionId],
+          rec.questionId,
+          rec.categoryId,
+          rec.isCorrect
+        );
+      });
+
+      const streakUpdated = updateStreakStats(state.userStats);
+      const isSameDailyDate = streakUpdated.dailyProgressDate === today;
+      const isDailyChallenge = session.mode === 'timed_sprint';
+      const shouldAwardDailyBonus =
+        isDailyChallenge && streakUpdated.dailyChallengeCompletedDate !== today;
+
+      const nextStats = {
+        ...streakUpdated,
+        totalQuizzesCompleted: streakUpdated.totalQuizzesCompleted + 1,
+        totalQuestionsAnswered: streakUpdated.totalQuestionsAnswered + records.length,
+        totalCorrect: streakUpdated.totalCorrect + correctCount,
+        totalPoints:
+          streakUpdated.totalPoints + earnedPoints + (shouldAwardDailyBonus ? 50 : 0),
+        dailyProgressCount:
+          (isSameDailyDate ? streakUpdated.dailyProgressCount : 0) + records.length,
+        dailyProgressDate: today,
+        dailyChallengeCompletedDate: shouldAwardDailyBonus
+          ? today
+          : streakUpdated.dailyChallengeCompletedDate,
+      };
+      nextStats.readinessScore = calculateReadinessScore(nextStats);
+
+      return {
+        ...state,
+        activeSession: {
+          ...session,
+          answers: records,
+          completedAt: nowIso,
+        },
+        userStats: nextStats,
+        answerHistory: [...state.answerHistory, ...records],
+        reviewMap: nextReviewMap,
+      };
+    }
 
     case 'SUBMIT_ANSWER': {
       const session = state.activeSession;
@@ -228,6 +338,9 @@ interface QuizStoreContextValue {
     questionLimit?: number,
     topicTag?: string | 'all'
   ) => void;
+  selectDraftAnswer: (questionId: string, selectedIndex: number) => void;
+  goToQuestion: (index: number) => void;
+  finalizeQuiz: (totalElapsedSeconds: number) => void;
   submitAnswer: (selectedIndex: number, timeSpentSeconds: number) => void;
   nextQuestion: () => void;
   endQuiz: () => void;
@@ -301,6 +414,18 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     [state.reviewMap]
   );
 
+  const selectDraftAnswer = useCallback((questionId: string, selectedIndex: number) => {
+    dispatch({ type: 'SELECT_DRAFT_ANSWER', payload: { questionId, selectedIndex } });
+  }, []);
+
+  const goToQuestion = useCallback((index: number) => {
+    dispatch({ type: 'GO_TO_QUESTION', payload: index });
+  }, []);
+
+  const finalizeQuiz = useCallback((totalElapsedSeconds: number) => {
+    dispatch({ type: 'FINALIZE_QUIZ', payload: { totalElapsedSeconds } });
+  }, []);
+
   const submitAnswer = useCallback((selectedIndex: number, timeSpentSeconds: number) => {
     dispatch({ type: 'SUBMIT_ANSWER', payload: { selectedIndex, timeSpentSeconds } });
   }, []);
@@ -354,6 +479,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       startQuiz,
+      selectDraftAnswer,
+      goToQuestion,
+      finalizeQuiz,
       submitAnswer,
       nextQuestion,
       endQuiz,
@@ -370,6 +498,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       startQuiz,
+      selectDraftAnswer,
+      goToQuestion,
+      finalizeQuiz,
       submitAnswer,
       nextQuestion,
       endQuiz,

@@ -20,6 +20,19 @@ interface CreateSessionOptions {
   questionLimit?: number;
 }
 
+export function shuffleQuestionOptions(question: Question): Question {
+  const indexed = question.options.map((text, idx) => ({
+    text,
+    isCorrect: idx === question.correctIndex,
+  }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...question,
+    options: shuffled.map((item) => item.text),
+    correctIndex: shuffled.findIndex((item) => item.isCorrect),
+  };
+}
+
 export function getFilteredQuestions(
   categoryId: CategoryId | 'mixed' = 'mixed',
   difficulty: Difficulty | 'all' = 'all',
@@ -63,9 +76,10 @@ export function createQuizSession({
     categoryId,
     difficultyFilter: difficulty,
     topicTag,
-    questions: ordered,
+    questions: ordered.map(shuffleQuestionOptions),
     currentIndex: 0,
     answers: [],
+    draftSelections: {},
     currentDifficulty: ordered[0]?.difficulty ?? (difficulty === 'all' ? 'easy' : difficulty),
     startedAt: new Date().toISOString(),
   };
@@ -101,6 +115,9 @@ export function reorderRemainingForAdaptive(session: QuizSession): QuizSession {
   return {
     ...session,
     currentDifficulty: nextDifficulty,
-    questions: [...prefix, nextQuestion, ...remaining].slice(0, session.questions.length),
+    questions: [...prefix, shuffleQuestionOptions(nextQuestion), ...remaining].slice(
+      0,
+      session.questions.length
+    ),
   };
 }

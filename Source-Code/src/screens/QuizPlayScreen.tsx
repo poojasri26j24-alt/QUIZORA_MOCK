@@ -9,14 +9,20 @@ import { calculateAccuracy, formatDuration } from '../utils';
 export function QuizPlayScreen() {
   const theme = useAppTheme();
   const { contentMaxWidth } = useResponsiveLayout();
-  const { state, submitAnswer, nextQuestion, endQuiz, toggleBookmark } = useQuizStore();
+  const {
+    state,
+    selectDraftAnswer,
+    goToQuestion,
+    finalizeQuiz,
+    endQuiz,
+    toggleBookmark,
+  } = useQuizStore();
   const session = state.activeSession;
 
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [hoveredOption, setHoveredOption] = useState<number | null>(null);
   const isCompleted = Boolean(session?.completedAt);
 
-  const { elapsedSeconds, resetTimer } = useQuizTimer(Boolean(session) && !isCompleted);
+  const { elapsedSeconds } = useQuizTimer(Boolean(session) && !isCompleted);
 
   if (!session) return null;
 
@@ -41,7 +47,8 @@ export function QuizPlayScreen() {
                 {correctCount} / {session.answers.length}
               </Text>
               <Text style={[TYPOGRAPHY.body, styles.summarySub, { color: theme.textMuted }]}>
-                Accuracy {accuracy}% • Total Points: {state.userStats.totalPoints} pts
+                Accuracy {accuracy}% • Total Time {formatDuration(elapsedSeconds)} •{' '}
+                {state.userStats.totalPoints} pts
               </Text>
               <View style={{ width: '100%' }}>
                 <PrimaryButton label="Return to Dashboard" onPress={endQuiz} />
@@ -74,7 +81,7 @@ export function QuizPlayScreen() {
                       Q{idx + 1} • {isCorrect ? 'CORRECT ✓' : 'INCORRECT ✕'}
                     </Text>
                     <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-                      {answer?.timeSpentSeconds ?? 0}s
+                      {q.difficulty.toUpperCase()}
                     </Text>
                   </View>
 
@@ -102,17 +109,13 @@ export function QuizPlayScreen() {
   }
 
   const question = session.questions[session.currentIndex];
+  const selectedIndex = session.draftSelections[question.id] ?? null;
+  const answeredCount = session.questions.filter(
+    (q) => session.draftSelections[q.id] !== undefined
+  ).length;
+  const allAnswered = answeredCount === session.questions.length;
   const isBookmarked = state.bookmarkedQuestionIds.includes(question.id);
-  const progress = (session.currentIndex + 1) / Math.max(1, session.questions.length);
-
-  const handleConfirmNext = () => {
-    if (selectedIndex === null) return;
-    submitAnswer(selectedIndex, elapsedSeconds);
-    setSelectedIndex(null);
-    setHoveredOption(null);
-    resetTimer();
-    nextQuestion();
-  };
+  const progress = answeredCount / Math.max(1, session.questions.length);
 
   return (
     <ScrollView
@@ -140,8 +143,7 @@ export function QuizPlayScreen() {
             ]}
           >
             <Text style={[styles.metaText, { color: theme.primary }]}>
-              Q{session.currentIndex + 1}/{session.questions.length} •{' '}
-              {question.difficulty.toUpperCase()}
+              {answeredCount}/{session.questions.length} Answered • {formatDuration(elapsedSeconds)}
             </Text>
           </View>
 
@@ -157,15 +159,69 @@ export function QuizPlayScreen() {
             ]}
           >
             <Text style={[styles.metaText, { color: isBookmarked ? theme.primary : theme.gold }]}>
-              {isBookmarked ? '🔖 Saved' : formatDuration(elapsedSeconds)}
+              {isBookmarked ? '🔖 Saved' : 'Bookmark'}
             </Text>
           </Pressable>
         </View>
 
         <ProgressBar progress={progress} />
 
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.navStrip}
+        >
+          {session.questions.map((q, idx) => {
+            const isCurrent = idx === session.currentIndex;
+            const isAnswered = session.draftSelections[q.id] !== undefined;
+            return (
+              <Pressable
+                key={q.id}
+                onPress={() => {
+                  setHoveredOption(null);
+                  goToQuestion(idx);
+                }}
+                style={[
+                  styles.qNavPill,
+                  {
+                    backgroundColor: isCurrent
+                      ? theme.primary
+                      : isAnswered
+                        ? theme.primarySoft
+                        : theme.glassSurface,
+                    borderColor: isCurrent
+                      ? theme.primary
+                      : isAnswered
+                        ? theme.glassHighlight
+                        : theme.glassBorder,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.qNavText,
+                    {
+                      color: isCurrent
+                        ? '#FFFFFF'
+                        : isAnswered
+                          ? theme.primary
+                          : theme.textMuted,
+                    },
+                  ]}
+                >
+                  {idx + 1}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <FadeInView key={question.id}>
           <AppCard elevated style={{ borderColor: theme.glassHighlight }}>
+            <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold, marginBottom: 6 }]}>
+              QUESTION {session.currentIndex + 1} OF {session.questions.length} •{' '}
+              {question.difficulty.toUpperCase()}
+            </Text>
             <Text style={[styles.prompt, { color: theme.text }]}>{question.prompt}</Text>
           </AppCard>
         </FadeInView>
@@ -189,7 +245,7 @@ export function QuizPlayScreen() {
             return (
               <Pressable
                 key={option}
-                onPress={() => setSelectedIndex(idx)}
+                onPress={() => selectDraftAnswer(question.id, idx)}
                 onHoverIn={() => setHoveredOption(idx)}
                 onHoverOut={() => setHoveredOption(null)}
                 style={[
@@ -207,16 +263,39 @@ export function QuizPlayScreen() {
           })}
         </View>
 
+        <View style={styles.prevNextRow}>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton
+              label="← Previous"
+              variant="outline"
+              disabled={session.currentIndex === 0}
+              onPress={() => {
+                setHoveredOption(null);
+                goToQuestion(session.currentIndex - 1);
+              }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton
+              label="Next →"
+              variant="secondary"
+              disabled={session.currentIndex >= session.questions.length - 1}
+              onPress={() => {
+                setHoveredOption(null);
+                goToQuestion(session.currentIndex + 1);
+              }}
+            />
+          </View>
+        </View>
+
         <PrimaryButton
-          disabled={selectedIndex === null}
+          disabled={!allAnswered}
           label={
-            selectedIndex === null
-              ? 'Select an Answer to Continue'
-              : session.currentIndex + 1 >= session.questions.length
-                ? 'Submit & View Results →'
-                : 'Next Question →'
+            allAnswered
+              ? 'Submit & View Results →'
+              : `Answer All Questions (${answeredCount}/${session.questions.length})`
           }
-          onPress={handleConfirmNext}
+          onPress={() => finalizeQuiz(elapsedSeconds)}
         />
       </View>
     </ScrollView>
@@ -288,6 +367,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
+  navStrip: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  qNavPill: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qNavText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
   prompt: {
     fontSize: 19,
     fontWeight: '700',
@@ -313,5 +408,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     flex: 1,
+  },
+  prevNextRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
   },
 });
