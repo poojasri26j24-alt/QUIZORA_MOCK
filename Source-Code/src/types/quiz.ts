@@ -27,6 +27,14 @@ export interface QuizCategory {
   regionTag: string;
 }
 
+export interface CategoryLearningGuide {
+  categoryId: CategoryId;
+  introduction: string;
+  historicalFacts: readonly string[];
+  examples: readonly string[];
+  didYouKnow: string;
+}
+
 export interface Question {
   id: string;
   categoryId: CategoryId;
