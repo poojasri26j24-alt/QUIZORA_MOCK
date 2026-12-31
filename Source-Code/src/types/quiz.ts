@@ -1,11 +1,16 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export type CategoryId =
-  | 'world_heritage'
-  | 'languages_scripts'
-  | 'arts_architecture'
-  | 'culinary_traditions'
-  | 'festivals_folklore';
+  | 'indian_culture'
+  | 'tamil_culture'
+  | 'world_culture'
+  | 'festivals'
+  | 'art_dance'
+  | 'heritage'
+  | 'food'
+  | 'monuments'
+  | 'languages'
+  | 'famous_personalities';
 
 export type QuizMode =
   | 'standard'
