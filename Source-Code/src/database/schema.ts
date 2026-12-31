@@ -1,4 +1,4 @@
-import { AnswerRecord, SpacedRepetitionItem, ThemePreference, UserStats } from '../types';
+import { AnswerRecord, CategoryId, SpacedRepetitionItem, ThemePreference, UserStats } from '../types';
 
 export const DB_SCHEMA_VERSION = 1;
 
@@ -13,6 +13,9 @@ export interface PersistedAppState {
   userStats: UserStats;
   answerHistory: AnswerRecord[];
   reviewMap: Record<string, SpacedRepetitionItem>;
+  bookmarkedQuestionIds: string[];
+  favoriteCategoryIds: CategoryId[];
+  recentlyViewedCategoryIds: CategoryId[];
 }
 
 export const DEFAULT_USER_STATS: UserStats = {
@@ -37,4 +40,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   userStats: DEFAULT_USER_STATS,
   answerHistory: [],
   reviewMap: {},
+  bookmarkedQuestionIds: [],
+  favoriteCategoryIds: [],
+  recentlyViewedCategoryIds: [],
 };

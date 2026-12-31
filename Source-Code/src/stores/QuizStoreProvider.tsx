@@ -34,6 +34,9 @@ type QuizAction =
   | { type: 'END_SESSION' }
   | { type: 'SET_THEME'; payload: ThemePreference }
   | { type: 'SET_DAILY_GOAL'; payload: number }
+  | { type: 'TOGGLE_BOOKMARK'; payload: string }
+  | { type: 'TOGGLE_FAVORITE_CATEGORY'; payload: CategoryId }
+  | { type: 'RECORD_VIEWED_CATEGORY'; payload: CategoryId }
   | { type: 'COMPLETE_ONBOARDING' }
   | { type: 'REPLAY_ONBOARDING' }
   | { type: 'RESET_ALL'; payload: PersistedAppState };
@@ -162,6 +165,34 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
         },
       };
 
+    case 'TOGGLE_BOOKMARK': {
+      const exists = state.bookmarkedQuestionIds.includes(action.payload);
+      return {
+        ...state,
+        bookmarkedQuestionIds: exists
+          ? state.bookmarkedQuestionIds.filter((id) => id !== action.payload)
+          : [action.payload, ...state.bookmarkedQuestionIds],
+      };
+    }
+
+    case 'TOGGLE_FAVORITE_CATEGORY': {
+      const exists = state.favoriteCategoryIds.includes(action.payload);
+      return {
+        ...state,
+        favoriteCategoryIds: exists
+          ? state.favoriteCategoryIds.filter((id) => id !== action.payload)
+          : [action.payload, ...state.favoriteCategoryIds],
+      };
+    }
+
+    case 'RECORD_VIEWED_CATEGORY': {
+      const filtered = state.recentlyViewedCategoryIds.filter((id) => id !== action.payload);
+      return {
+        ...state,
+        recentlyViewedCategoryIds: [action.payload, ...filtered].slice(0, 5),
+      };
+    }
+
     case 'COMPLETE_ONBOARDING':
       return { ...state, hasCompletedOnboarding: true };
 
@@ -184,6 +215,9 @@ interface QuizStoreContextValue {
   endQuiz: () => void;
   setThemePreference: (theme: ThemePreference) => void;
   setDailyGoal: (target: number) => void;
+  toggleBookmark: (questionId: string) => void;
+  toggleFavoriteCategory: (categoryId: CategoryId) => void;
+  recordViewedCategory: (categoryId: CategoryId) => void;
   completeOnboarding: () => void;
   replayOnboarding: () => void;
   resetProgress: () => void;
@@ -208,6 +242,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       userStats: state.userStats,
       answerHistory: state.answerHistory,
       reviewMap: state.reviewMap,
+      bookmarkedQuestionIds: state.bookmarkedQuestionIds,
+      favoriteCategoryIds: state.favoriteCategoryIds,
+      recentlyViewedCategoryIds: state.recentlyViewedCategoryIds,
     });
   }, [
     state.isHydrated,
@@ -217,6 +254,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     state.userStats,
     state.answerHistory,
     state.reviewMap,
+    state.bookmarkedQuestionIds,
+    state.favoriteCategoryIds,
+    state.recentlyViewedCategoryIds,
   ]);
 
   const startQuiz = useCallback(
@@ -251,6 +291,18 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_DAILY_GOAL', payload: target });
   }, []);
 
+  const toggleBookmark = useCallback((questionId: string) => {
+    dispatch({ type: 'TOGGLE_BOOKMARK', payload: questionId });
+  }, []);
+
+  const toggleFavoriteCategory = useCallback((categoryId: CategoryId) => {
+    dispatch({ type: 'TOGGLE_FAVORITE_CATEGORY', payload: categoryId });
+  }, []);
+
+  const recordViewedCategory = useCallback((categoryId: CategoryId) => {
+    dispatch({ type: 'RECORD_VIEWED_CATEGORY', payload: categoryId });
+  }, []);
+
   const completeOnboarding = useCallback(() => {
     dispatch({ type: 'COMPLETE_ONBOARDING' });
   }, []);
@@ -273,6 +325,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       endQuiz,
       setThemePreference,
       setDailyGoal,
+      toggleBookmark,
+      toggleFavoriteCategory,
+      recordViewedCategory,
       completeOnboarding,
       replayOnboarding,
       resetProgress,
@@ -285,6 +340,9 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       endQuiz,
       setThemePreference,
       setDailyGoal,
+      toggleBookmark,
+      toggleFavoriteCategory,
+      recordViewedCategory,
       completeOnboarding,
       replayOnboarding,
       resetProgress,

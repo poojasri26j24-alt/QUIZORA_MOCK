@@ -25,7 +25,7 @@ function getGreeting(): string {
 export function HomeScreen() {
   const theme = useAppTheme();
   const { contentMaxWidth, gridColumns } = useResponsiveLayout();
-  const { state, startQuiz, setDailyGoal } = useQuizStore();
+  const { state, startQuiz, setDailyGoal, toggleFavoriteCategory, recordViewedCategory } = useQuizStore();
   const { topicMastery, recommendation, overallAccuracy } = useSmartInsights();
 
   const today = new Date().toISOString().slice(0, 10);
@@ -200,7 +200,10 @@ export function HomeScreen() {
                 style={gridColumns === 2 ? styles.gridItemHalf : styles.gridItemFull}
               >
                 <AppCard
-                  onPress={() => startQuiz('smart_adaptive', category.id)}
+                  onPress={() => {
+                    recordViewedCategory(category.id);
+                    startQuiz('smart_adaptive', category.id);
+                  }}
                   style={styles.categoryCard}
                 >
                   <View style={styles.categoryRow}>
@@ -220,16 +223,34 @@ export function HomeScreen() {
                         <Text style={[styles.categoryTitle, { color: theme.text }]}>
                           {category.title}
                         </Text>
-                        <View
+                        <Pressable
+                          onPress={() => toggleFavoriteCategory(category.id)}
                           style={[
                             styles.regionPill,
-                            { backgroundColor: theme.primarySoft },
+                            {
+                              backgroundColor: state.favoriteCategoryIds.includes(category.id)
+                                ? theme.dangerSoft
+                                : theme.primarySoft,
+                            },
                           ]}
                         >
-                          <Text style={[styles.regionText, { color: theme.primary }]}>
-                            {idx < 2 ? 'Popular' : category.regionTag}
+                          <Text
+                            style={[
+                              styles.regionText,
+                              {
+                                color: state.favoriteCategoryIds.includes(category.id)
+                                  ? theme.danger
+                                  : theme.primary,
+                              },
+                            ]}
+                          >
+                            {state.favoriteCategoryIds.includes(category.id)
+                              ? '♥ Fav'
+                              : idx < 2
+                                ? 'Popular'
+                                : category.regionTag}
                           </Text>
-                        </View>
+                        </Pressable>
                       </View>
                       <Text style={[styles.categorySub, { color: theme.textMuted }]}>
                         {category.subtitle}

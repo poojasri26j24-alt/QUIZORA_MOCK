@@ -9,7 +9,7 @@ import { calculateAccuracy, formatDuration } from '../utils';
 export function QuizPlayScreen() {
   const theme = useAppTheme();
   const { contentMaxWidth } = useResponsiveLayout();
-  const { state, submitAnswer, nextQuestion, endQuiz } = useQuizStore();
+  const { state, submitAnswer, nextQuestion, endQuiz, toggleBookmark } = useQuizStore();
   const session = state.activeSession;
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -52,6 +52,7 @@ export function QuizPlayScreen() {
   }
 
   const question = session.questions[session.currentIndex];
+  const isBookmarked = state.bookmarkedQuestionIds.includes(question.id);
   const progress = (session.currentIndex + (hasAnswered ? 1 : 0)) / session.questions.length;
 
   const handleSelectOption = (index: number) => {
@@ -98,17 +99,21 @@ export function QuizPlayScreen() {
             </Text>
           </View>
 
-          <View
+          <Pressable
+            onPress={() => toggleBookmark(question.id)}
             style={[
               styles.topPill,
               getWebGlassStyle(12),
-              { backgroundColor: theme.glassSurface, borderColor: theme.glassBorder },
+              {
+                backgroundColor: isBookmarked ? theme.primarySoft : theme.glassSurface,
+                borderColor: isBookmarked ? theme.primary : theme.glassBorder,
+              },
             ]}
           >
-            <Text style={[styles.metaText, { color: theme.gold }]}>
-              {formatDuration(elapsedSeconds)}
+            <Text style={[styles.metaText, { color: isBookmarked ? theme.primary : theme.gold }]}>
+              {isBookmarked ? '🔖 Saved' : formatDuration(elapsedSeconds)}
             </Text>
-          </View>
+          </Pressable>
         </View>
 
         <ProgressBar progress={progress} />

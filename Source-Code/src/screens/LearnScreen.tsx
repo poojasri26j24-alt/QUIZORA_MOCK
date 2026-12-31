@@ -1,29 +1,98 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
-import { AppCard, FadeInView, PrimaryButton } from '../components';
+import { AppCard, FadeInView, PrimaryButton, SearchBar } from '../components';
 import { LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
 import { useAppTheme, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';
 import { CategoryId } from '../types';
 
+type FilterMode = CategoryId | 'all' | 'bookmarked' | 'favorites';
+
 export function LearnScreen() {
   const theme = useAppTheme();
   const { contentMaxWidth } = useResponsiveLayout();
-  const { startQuiz } = useQuizStore();
+  const {
+    state,
+    startQuiz,
+    toggleBookmark,
+    toggleFavoriteCategory,
+    recordViewedCategory,
+  } = useQuizStore();
 
-  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('indian_culture');
+  const [selectedFilter, setSelectedFilter] = useState<FilterMode>('indian_culture');
+  const [searchQuery, setSearchQuery] = useState('');
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const handleSelectFilter = (filter: FilterMode) => {
+    setSelectedFilter(filter);
+    if (
+      filter !== 'all' &&
+      filter !== 'bookmarked' &&
+      filter !== 'favorites'
+    ) {
+      recordViewedCategory(filter);
+    }
+  };
+
   const visibleGuides = useMemo(() => {
-    if (selectedCategory === 'all') return LEARNING_GUIDES;
-    return LEARNING_GUIDES.filter((g) => g.categoryId === selectedCategory);
-  }, [selectedCategory]);
+    let list = LEARNING_GUIDES;
+    if (selectedFilter === 'favorites') {
+      list = list.filter((g) => state.favoriteCategoryIds.includes(g.categoryId));
+    } else if (selectedFilter === 'bookmarked') {
+      list = [];
+    } else if (selectedFilter !== 'all') {
+      list = list.filter((g) => g.categoryId === selectedFilter);
+    }
+
+    if (!normalizedQuery) return list;
+    return list.filter((guide) => {
+      const cat = QUIZ_CATEGORIES.find((c) => c.id === guide.categoryId);
+      const haystack = [
+        cat?.title ?? '',
+        guide.introduction,
+        guide.didYouKnow,
+        ...guide.historicalFacts,
+        ...guide.examples,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [normalizedQuery, selectedFilter, state.favoriteCategoryIds]);
 
   const filteredItems = useMemo(() => {
-    if (selectedCategory === 'all') return QUESTION_BANK;
-    return QUESTION_BANK.filter((q) => q.categoryId === selectedCategory);
-  }, [selectedCategory]);
+    let list = QUESTION_BANK;
+    if (selectedFilter === 'bookmarked') {
+      list = list.filter((q) => state.bookmarkedQuestionIds.includes(q.id));
+    } else if (selectedFilter === 'favorites') {
+      list = list.filter((q) => state.favoriteCategoryIds.includes(q.categoryId));
+    } else if (selectedFilter !== 'all') {
+      list = list.filter((q) => q.categoryId === selectedFilter);
+    }
+
+    if (!normalizedQuery) return list;
+    return list.filter((q) => {
+      const cat = QUIZ_CATEGORIES.find((c) => c.id === q.categoryId);
+      const haystack = [
+        cat?.title ?? '',
+        q.prompt,
+        q.explanation,
+        ...q.options,
+        ...q.tags,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    });
+  }, [
+    normalizedQuery,
+    selectedFilter,
+    state.bookmarkedQuestionIds,
+    state.favoriteCategoryIds,
+  ]);
 
   const toggleReveal = (id: string) => {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -37,23 +106,126 @@ export function LearnScreen() {
       <View style={[styles.container, { maxWidth: contentMaxWidth, width: '100%' }]}>
         <FadeInView delay={0}>
           <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>CULTURAL ENCYCLOPEDIA</Text>
-          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Learn & Explore</Text>
+          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Learn & Search</Text>
           <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-            Introductions, historical facts, real examples & interactive flashcards across all 10 categories
+            Instant search, favourites, bookmarks & recently viewed cultural pathways
           </Text>
         </FadeInView>
+
+        <SearchBar value={searchQuery} onChangeText={setSearchQuery} />
+
+        {state.recentlyViewedCategoryIds.length > 0 && (
+          <View style={styles.recentSection}>
+            <Text style={[TYPOGRAPHY.eyebrow, { color: theme.textMuted }]}>
+              RECENTLY VIEWED
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {state.recentlyViewedCategoryIds.map((catId) => {
+                const cat = QUIZ_CATEGORIES.find((c) => c.id === catId);
+                if (!cat) return null;
+                return (
+                  <Pressable
+                    key={catId}
+                    onPress={() => handleSelectFilter(catId)}
+                    style={[
+                      styles.recentChip,
+                      { backgroundColor: theme.goldSoft, borderColor: theme.glassBorder },
+                    ]}
+                  >
+                    <Text style={[styles.recentText, { color: theme.gold }]}>
+                      {cat.icon} {cat.title}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
+          <Pressable
+            onPress={() => handleSelectFilter('bookmarked')}
+            style={[
+              styles.filterChip,
+              getWebGlassStyle(12),
+              {
+                backgroundColor:
+                  selectedFilter === 'bookmarked' ? theme.primarySoft : theme.glassSurface,
+                borderColor:
+                  selectedFilter === 'bookmarked' ? theme.primary : theme.glassBorder,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                { color: selectedFilter === 'bookmarked' ? theme.primary : theme.textMuted },
+              ]}
+            >
+              🔖 Bookmarked ({state.bookmarkedQuestionIds.length})
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => handleSelectFilter('favorites')}
+            style={[
+              styles.filterChip,
+              getWebGlassStyle(12),
+              {
+                backgroundColor:
+                  selectedFilter === 'favorites' ? theme.primarySoft : theme.glassSurface,
+                borderColor:
+                  selectedFilter === 'favorites' ? theme.primary : theme.glassBorder,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                { color: selectedFilter === 'favorites' ? theme.primary : theme.textMuted },
+              ]}
+            >
+              ♥ Favourites ({state.favoriteCategoryIds.length})
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => handleSelectFilter('all')}
+            style={[
+              styles.filterChip,
+              getWebGlassStyle(12),
+              {
+                backgroundColor:
+                  selectedFilter === 'all' ? theme.primarySoft : theme.glassSurface,
+                borderColor:
+                  selectedFilter === 'all' ? theme.primary : theme.glassBorder,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                { color: selectedFilter === 'all' ? theme.primary : theme.textMuted },
+              ]}
+            >
+              All 10 Categories
+            </Text>
+          </Pressable>
+
           {QUIZ_CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.id;
+            const active = selectedFilter === cat.id;
             return (
               <Pressable
                 key={cat.id}
-                onPress={() => setSelectedCategory(cat.id)}
+                onPress={() => handleSelectFilter(cat.id)}
                 style={[
                   styles.filterChip,
                   getWebGlassStyle(12),
@@ -74,45 +246,33 @@ export function LearnScreen() {
               </Pressable>
             );
           })}
-
-          <Pressable
-            onPress={() => setSelectedCategory('all')}
-            style={[
-              styles.filterChip,
-              getWebGlassStyle(12),
-              {
-                backgroundColor:
-                  selectedCategory === 'all' ? theme.primarySoft : theme.glassSurface,
-                borderColor:
-                  selectedCategory === 'all' ? theme.primary : theme.glassBorder,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.filterText,
-                { color: selectedCategory === 'all' ? theme.primary : theme.textMuted },
-              ]}
-            >
-              All 10 Categories
-            </Text>
-          </Pressable>
         </ScrollView>
 
         {visibleGuides.map((guide, gIdx) => {
           const category = QUIZ_CATEGORIES.find((c) => c.id === guide.categoryId);
+          const isFav = state.favoriteCategoryIds.includes(guide.categoryId);
+
           return (
             <FadeInView key={guide.categoryId} delay={Math.min(gIdx * 40, 200)}>
               <AppCard elevated style={[styles.guideCard, { borderColor: theme.glassHighlight }]}>
                 <View style={styles.cardHeader}>
-                  <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>
+                  <Text style={[TYPOGRAPHY.h2, { color: theme.text, flex: 1 }]}>
                     {category?.icon} {category?.title}
                   </Text>
-                  <View style={[styles.regionPill, { backgroundColor: theme.primarySoft }]}>
-                    <Text style={[styles.regionText, { color: theme.primary }]}>
-                      {category?.regionTag}
+                  <Pressable
+                    onPress={() => toggleFavoriteCategory(guide.categoryId)}
+                    style={[
+                      styles.iconActionPill,
+                      {
+                        backgroundColor: isFav ? theme.dangerSoft : theme.glassSurface,
+                        borderColor: isFav ? theme.danger : theme.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={{ color: isFav ? theme.danger : theme.textMuted, fontSize: 12, fontWeight: '800' }}>
+                      {isFav ? '♥ Favourited' : '♡ Favourite'}
                     </Text>
-                  </View>
+                  </Pressable>
                 </View>
 
                 <Text style={[TYPOGRAPHY.eyebrow, { color: theme.primary }]}>INTRODUCTION</Text>
@@ -163,11 +323,20 @@ export function LearnScreen() {
         })}
 
         <Text style={[TYPOGRAPHY.h2, { color: theme.text, marginTop: SPACING.xs }]}>
-          Interactive Study Flashcards
+          Study Flashcards ({filteredItems.length})
         </Text>
+
+        {filteredItems.length === 0 && (
+          <AppCard>
+            <Text style={[TYPOGRAPHY.body, { color: theme.textMuted, textAlign: 'center' }]}>
+              No matching flashcards found. Try clearing your search or switching filters.
+            </Text>
+          </AppCard>
+        )}
 
         {filteredItems.map((item, idx) => {
           const isRevealed = Boolean(revealedIds[item.id]);
+          const isBookmarked = state.bookmarkedQuestionIds.includes(item.id);
           const category = QUIZ_CATEGORIES.find((c) => c.id === item.categoryId);
 
           return (
@@ -175,11 +344,22 @@ export function LearnScreen() {
               <AppCard onPress={() => toggleReveal(item.id)} style={styles.studyCard}>
                 <View style={styles.cardHeader}>
                   <Text style={[TYPOGRAPHY.eyebrow, { color: category?.accentColor ?? theme.primary }]}>
-                    {category?.icon} {category?.title}
+                    {category?.icon} {category?.title} • {item.difficulty.toUpperCase()}
                   </Text>
-                  <Text style={[styles.diffBadge, { color: theme.textMuted }]}>
-                    {item.difficulty.toUpperCase()}
-                  </Text>
+                  <Pressable
+                    onPress={() => toggleBookmark(item.id)}
+                    style={[
+                      styles.iconActionPill,
+                      {
+                        backgroundColor: isBookmarked ? theme.primarySoft : theme.glassSurface,
+                        borderColor: isBookmarked ? theme.primary : theme.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text style={{ color: isBookmarked ? theme.primary : theme.textMuted, fontSize: 11.5, fontWeight: '800' }}>
+                      {isBookmarked ? '🔖 Saved' : 'Bookmark'}
+                    </Text>
+                  </Pressable>
                 </View>
 
                 <Text style={[styles.prompt, { color: theme.text }]}>{item.prompt}</Text>
@@ -205,14 +385,20 @@ export function LearnScreen() {
 
         <PrimaryButton
           label={
-            selectedCategory === 'all'
+            selectedFilter === 'all' ||
+            selectedFilter === 'bookmarked' ||
+            selectedFilter === 'favorites'
               ? 'Practice All 10 Categories'
               : 'Quiz This Category Now →'
           }
           onPress={() =>
             startQuiz(
               'smart_adaptive',
-              selectedCategory === 'all' ? 'mixed' : selectedCategory
+              selectedFilter === 'all' ||
+                selectedFilter === 'bookmarked' ||
+                selectedFilter === 'favorites'
+                ? 'mixed'
+                : selectedFilter
             )
           }
         />
@@ -228,6 +414,19 @@ const styles = StyleSheet.create({
   },
   container: {
     gap: SPACING.md,
+  },
+  recentSection: {
+    gap: 6,
+  },
+  recentChip: {
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  recentText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   filterRow: {
     gap: 8,
@@ -252,14 +451,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  regionPill: {
+  iconActionPill: {
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: RADIUS.pill,
-  },
-  regionText: {
-    fontSize: 11,
-    fontWeight: '800',
+    borderWidth: 1,
   },
   factsList: {
     gap: 6,
@@ -301,10 +497,6 @@ const styles = StyleSheet.create({
   },
   studyCard: {
     gap: SPACING.sm,
-  },
-  diffBadge: {
-    fontSize: 10.5,
-    fontWeight: '800',
   },
   prompt: {
     fontSize: 15.5,
