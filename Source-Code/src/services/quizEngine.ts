@@ -1,5 +1,12 @@
 import { QUESTION_BANK } from '../data';
-import { CategoryId, Question, QuizMode, QuizSession, SpacedRepetitionItem } from '../types';
+import {
+  CategoryId,
+  Difficulty,
+  Question,
+  QuizMode,
+  QuizSession,
+  SpacedRepetitionItem,
+} from '../types';
 import { shuffleArray } from '../utils';
 import { getNextAdaptiveDifficulty, pickNextAdaptiveQuestion } from './adaptiveDifficultyService';
 import { getDueQuestionIds } from './spacedRepetitionService';
@@ -7,20 +14,34 @@ import { getDueQuestionIds } from './spacedRepetitionService';
 interface CreateSessionOptions {
   mode: QuizMode;
   categoryId?: CategoryId | 'mixed';
+  difficulty?: Difficulty | 'all';
+  topicTag?: string | 'all';
   reviewMap?: Record<string, SpacedRepetitionItem>;
   questionLimit?: number;
+}
+
+export function getFilteredQuestions(
+  categoryId: CategoryId | 'mixed' = 'mixed',
+  difficulty: Difficulty | 'all' = 'all',
+  topicTag: string | 'all' = 'all'
+): Question[] {
+  return QUESTION_BANK.filter((q) => {
+    if (categoryId !== 'mixed' && q.categoryId !== categoryId) return false;
+    if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
+    if (topicTag !== 'all' && !q.tags.includes(topicTag)) return false;
+    return true;
+  });
 }
 
 export function createQuizSession({
   mode,
   categoryId = 'mixed',
+  difficulty = 'all',
+  topicTag = 'all',
   reviewMap = {},
   questionLimit = 5,
 }: CreateSessionOptions): QuizSession {
-  let pool: Question[] =
-    categoryId === 'mixed'
-      ? [...QUESTION_BANK]
-      : QUESTION_BANK.filter((q) => q.categoryId === categoryId);
+  let pool = getFilteredQuestions(categoryId, difficulty, topicTag);
 
   if (mode === 'weak_topic_review') {
     const dueSet = new Set(getDueQuestionIds(reviewMap));
@@ -30,19 +51,22 @@ export function createQuizSession({
     }
   }
 
+  const effectiveLimit = Math.min(questionLimit, pool.length);
   const ordered =
     mode === 'smart_adaptive'
-      ? buildInitialAdaptiveOrder(pool, questionLimit)
-      : shuffleArray(pool).slice(0, questionLimit);
+      ? buildInitialAdaptiveOrder(pool, effectiveLimit)
+      : shuffleArray(pool).slice(0, effectiveLimit);
 
   return {
     id: `session_${Date.now()}`,
     mode,
     categoryId,
+    difficultyFilter: difficulty,
+    topicTag,
     questions: ordered,
     currentIndex: 0,
     answers: [],
-    currentDifficulty: ordered[0]?.difficulty ?? 'easy',
+    currentDifficulty: ordered[0]?.difficulty ?? (difficulty === 'all' ? 'easy' : difficulty),
     startedAt: new Date().toISOString(),
   };
 }
@@ -58,7 +82,12 @@ export function reorderRemainingForAdaptive(session: QuizSession): QuizSession {
 
   const answeredIds = new Set(session.answers.map((a) => a.questionId));
   const nextDifficulty = getNextAdaptiveDifficulty(session.currentDifficulty, session.answers);
-  const nextQuestion = pickNextAdaptiveQuestion(QUESTION_BANK, answeredIds, nextDifficulty);
+  const pool = getFilteredQuestions(
+    session.categoryId,
+    session.difficultyFilter ?? 'all',
+    session.topicTag ?? 'all'
+  );
+  const nextQuestion = pickNextAdaptiveQuestion(pool, answeredIds, nextDifficulty);
 
   if (!nextQuestion) {
     return { ...session, currentDifficulty: nextDifficulty };

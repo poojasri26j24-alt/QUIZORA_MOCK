@@ -1,11 +1,21 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
-import { AppCard, FadeInView } from '../components';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
+import { AppCard, FadeInView, PrimaryButton } from '../components';
 import { QUIZ_CATEGORIES } from '../data';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
+import { getFilteredQuestions } from '../services';
 import { useQuizStore } from '../stores';
-import { QuizMode } from '../types';
+import { CategoryId, Difficulty, QuizMode } from '../types';
+
+const DIFFICULTIES: readonly { label: string; value: Difficulty | 'all' }[] = [
+  { label: 'ALL', value: 'all' },
+  { label: 'EASY', value: 'easy' },
+  { label: 'MEDIUM', value: 'medium' },
+  { label: 'HARD', value: 'hard' },
+];
+
+const QUESTION_COUNTS = [5, 10, 15] as const;
 
 interface ModeOption {
   mode: QuizMode;
@@ -41,7 +51,7 @@ const QUIZ_MODES: readonly ModeOption[] = [
     mode: 'standard',
     badge: 'CLASSIC',
     title: 'Balanced Explorer Mix',
-    description: 'A relaxed 5-question cultural tour across all difficulty levels.',
+    description: 'A relaxed cultural tour across all difficulty levels.',
     accent: '#EC4899',
   },
 ];
@@ -52,6 +62,31 @@ export function QuizHubScreen() {
   const { startQuiz } = useQuizStore();
   const { dueReviewCount } = useSmartInsights();
 
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'mixed'>('mixed');
+  const [selectedTopic, setSelectedTopic] = useState<string | 'all'>('all');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | 'all'>('all');
+  const [selectedCount, setSelectedCount] = useState<number>(5);
+
+  const availableTopics = useMemo(() => {
+    const base = getFilteredQuestions(selectedCategory, selectedDifficulty, 'all');
+    const tagSet = new Set<string>();
+    base.forEach((q) => q.tags.forEach((t) => tagSet.add(t)));
+    return Array.from(tagSet).sort();
+  }, [selectedCategory, selectedDifficulty]);
+
+  const matchingQuestions = useMemo(
+    () => getFilteredQuestions(selectedCategory, selectedDifficulty, selectedTopic),
+    [selectedCategory, selectedDifficulty, selectedTopic]
+  );
+
+  const availableCount = matchingQuestions.length;
+  const effectiveLaunchCount = Math.min(selectedCount, availableCount);
+
+  const handleCategoryChange = (cat: CategoryId | 'mixed') => {
+    setSelectedCategory(cat);
+    setSelectedTopic('all');
+  };
+
   return (
     <ScrollView
       style={{ flex: 1 }}
@@ -59,23 +94,230 @@ export function QuizHubScreen() {
     >
       <View style={[styles.container, { maxWidth: contentMaxWidth, width: '100%' }]}>
         <FadeInView delay={0}>
-          <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>PLAY & CHALLENGE</Text>
-          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Quiz Arena</Text>
+          <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>QUIZ BUILDER</Text>
+          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Quiz Selection</Text>
           <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
-            Pick a smart mode or launch a focused pathway quiz
+            Choose category, topic, difficulty & question count — results are revealed after completing all questions
           </Text>
+        </FadeInView>
+
+        <FadeInView delay={60}>
+          <AppCard elevated style={styles.builderCard}>
+            <Text style={[TYPOGRAPHY.eyebrow, { color: theme.primary }]}>1. CATEGORY</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              <Pressable
+                onPress={() => handleCategoryChange('mixed')}
+                style={[
+                  styles.chip,
+                  getWebGlassStyle(12),
+                  {
+                    backgroundColor:
+                      selectedCategory === 'mixed' ? theme.primarySoft : theme.glassSurface,
+                    borderColor:
+                      selectedCategory === 'mixed' ? theme.primary : theme.glassBorder,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: selectedCategory === 'mixed' ? theme.primary : theme.textMuted },
+                  ]}
+                >
+                  All Categories
+                </Text>
+              </Pressable>
+
+              {QUIZ_CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat.id;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPress={() => handleCategoryChange(cat.id)}
+                    style={[
+                      styles.chip,
+                      getWebGlassStyle(12),
+                      {
+                        backgroundColor: active ? theme.primarySoft : theme.glassSurface,
+                        borderColor: active ? theme.primary : theme.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? theme.primary : theme.textMuted },
+                      ]}
+                    >
+                      {cat.icon} {cat.title}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <Text style={[TYPOGRAPHY.eyebrow, { color: theme.primary }]}>2. TOPIC TAG</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              <Pressable
+                onPress={() => setSelectedTopic('all')}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor:
+                      selectedTopic === 'all' ? theme.primarySoft : theme.glassSurface,
+                    borderColor:
+                      selectedTopic === 'all' ? theme.primary : theme.glassBorder,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: selectedTopic === 'all' ? theme.primary : theme.textMuted },
+                  ]}
+                >
+                  All Topics
+                </Text>
+              </Pressable>
+              {availableTopics.map((tag) => {
+                const active = selectedTopic === tag;
+                return (
+                  <Pressable
+                    key={tag}
+                    onPress={() => setSelectedTopic(tag)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? theme.primarySoft : theme.glassSurface,
+                        borderColor: active ? theme.primary : theme.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? theme.primary : theme.textMuted },
+                      ]}
+                    >
+                      #{tag}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <Text style={[TYPOGRAPHY.eyebrow, { color: theme.primary }]}>3. DIFFICULTY</Text>
+            <View style={styles.rowWrap}>
+              {DIFFICULTIES.map((diff) => {
+                const active = selectedDifficulty === diff.value;
+                return (
+                  <Pressable
+                    key={diff.value}
+                    onPress={() => setSelectedDifficulty(diff.value)}
+                    style={[
+                      styles.segmentBtn,
+                      {
+                        backgroundColor: active ? theme.primarySoft : theme.glassSurface,
+                        borderColor: active ? theme.primary : theme.glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? theme.primary : theme.textMuted },
+                      ]}
+                    >
+                      {diff.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.countHeader}>
+              <Text style={[TYPOGRAPHY.eyebrow, { color: theme.primary }]}>
+                4. QUESTION COUNT
+              </Text>
+              <Text style={[TYPOGRAPHY.caption, { color: theme.gold }]}>
+                {availableCount} available
+              </Text>
+            </View>
+
+            <View style={styles.rowWrap}>
+              {QUESTION_COUNTS.map((count) => {
+                const isAvailable = availableCount >= count;
+                const active = selectedCount === count;
+                return (
+                  <Pressable
+                    key={count}
+                    disabled={!isAvailable}
+                    onPress={() => setSelectedCount(count)}
+                    style={[
+                      styles.segmentBtn,
+                      {
+                        backgroundColor: active
+                          ? theme.primarySoft
+                          : theme.glassSurface,
+                        borderColor: active ? theme.primary : theme.glassBorder,
+                        opacity: isAvailable ? 1 : 0.4,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? theme.primary : theme.textMuted },
+                      ]}
+                    >
+                      {count} Qs
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <PrimaryButton
+              disabled={availableCount === 0}
+              label={
+                availableCount === 0
+                  ? 'No Questions Match This Filter'
+                  : `Start ${effectiveLaunchCount}-Question Quiz →`
+              }
+              onPress={() =>
+                startQuiz(
+                  'standard',
+                  selectedCategory,
+                  selectedDifficulty,
+                  effectiveLaunchCount,
+                  selectedTopic
+                )
+              }
+            />
+          </AppCard>
+        </FadeInView>
+
+        <FadeInView delay={140}>
+          <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Smart Modes</Text>
         </FadeInView>
 
         <View style={[styles.grid, gridColumns === 2 && styles.gridTwoCol]}>
           {QUIZ_MODES.map((item, idx) => (
             <FadeInView
               key={item.mode}
-              delay={60 + idx * 50}
+              delay={180 + idx * 45}
               style={gridColumns === 2 ? styles.gridHalf : styles.gridFull}
             >
               <AppCard
-                elevated
-                onPress={() => startQuiz(item.mode, 'mixed')}
+                onPress={() => startQuiz(item.mode, 'mixed', 'all', 5)}
                 style={styles.modeCard}
               >
                 <View style={styles.modeHeader}>
@@ -94,38 +336,6 @@ export function QuizHubScreen() {
                 <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
                   {item.description}
                 </Text>
-                <Text style={[styles.launchText, { color: theme.primary }]}>
-                  Launch Session →
-                </Text>
-              </AppCard>
-            </FadeInView>
-          ))}
-        </View>
-
-        <FadeInView delay={260}>
-          <Text style={[TYPOGRAPHY.h2, { color: theme.text, marginTop: SPACING.xs }]}>
-            Quick Pathway Quiz
-          </Text>
-        </FadeInView>
-
-        <View style={[styles.grid, gridColumns === 2 && styles.gridTwoCol]}>
-          {QUIZ_CATEGORIES.map((cat, idx) => (
-            <FadeInView
-              key={cat.id}
-              delay={300 + idx * 40}
-              style={gridColumns === 2 ? styles.gridHalf : styles.gridFull}
-            >
-              <AppCard onPress={() => startQuiz('smart_adaptive', cat.id)}>
-                <View style={styles.catRow}>
-                  <Text style={styles.catIcon}>{cat.icon}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.catTitle, { color: theme.text }]}>{cat.title}</Text>
-                    <Text style={[styles.catSub, { color: theme.textMuted }]}>
-                      {cat.subtitle}
-                    </Text>
-                  </View>
-                  <Text style={[styles.launchText, { color: theme.primary }]}>Play →</Text>
-                </View>
               </AppCard>
             </FadeInView>
           ))}
@@ -142,6 +352,39 @@ const styles = StyleSheet.create({
   },
   container: {
     gap: SPACING.md,
+  },
+  builderCard: {
+    gap: SPACING.sm,
+  },
+  chipRow: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  chip: {
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+  },
+  chipText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  rowWrap: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  segmentBtn: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    paddingVertical: 10,
+  },
+  countHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   grid: {
     gap: SPACING.sm,
@@ -178,25 +421,5 @@ const styles = StyleSheet.create({
   dueText: {
     fontSize: 12,
     fontWeight: '800',
-  },
-  launchText: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  catIcon: {
-    fontSize: 22,
-  },
-  catTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  catSub: {
-    fontSize: 12,
   },
 });

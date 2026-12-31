@@ -14,12 +14,9 @@ export function QuizPlayScreen() {
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [hoveredOption, setHoveredOption] = useState<number | null>(null);
-  const hasAnswered = selectedIndex !== null;
   const isCompleted = Boolean(session?.completedAt);
 
-  const { elapsedSeconds, resetTimer } = useQuizTimer(
-    Boolean(session) && !hasAnswered && !isCompleted
-  );
+  const { elapsedSeconds, resetTimer } = useQuizTimer(Boolean(session) && !isCompleted);
 
   if (!session) return null;
 
@@ -28,40 +25,89 @@ export function QuizPlayScreen() {
     const accuracy = calculateAccuracy(correctCount, session.answers.length);
 
     return (
-      <View style={[styles.completedContainer, { alignItems: 'center' }]}>
-        <FadeInView style={{ width: '100%', maxWidth: 520 }}>
-          <AppCard elevated style={styles.summaryCard}>
-            <View style={[styles.badgePill, { backgroundColor: theme.goldSoft }]}>
-              <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>
-                CULTURAL SESSION COMPLETE
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.scrollContent, { alignItems: 'center' }]}
+      >
+        <View style={[styles.container, { maxWidth: Math.min(contentMaxWidth, 720), width: '100%' }]}>
+          <FadeInView>
+            <AppCard elevated style={styles.summaryCard}>
+              <View style={[styles.badgePill, { backgroundColor: theme.goldSoft }]}>
+                <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>
+                  FINAL QUIZ RESULTS
+                </Text>
+              </View>
+              <Text style={[styles.summaryScore, { color: theme.text }]}>
+                {correctCount} / {session.answers.length}
               </Text>
-            </View>
-            <Text style={[styles.summaryScore, { color: theme.text }]}>
-              {correctCount} / {session.answers.length}
-            </Text>
-            <Text style={[TYPOGRAPHY.body, styles.summarySub, { color: theme.textMuted }]}>
-              Accuracy {accuracy}% • Adaptive Difficulty: {session.currentDifficulty.toUpperCase()}
-            </Text>
-            <View style={{ width: '100%' }}>
-              <PrimaryButton label="Return to Dashboard" onPress={endQuiz} />
-            </View>
-          </AppCard>
-        </FadeInView>
-      </View>
+              <Text style={[TYPOGRAPHY.body, styles.summarySub, { color: theme.textMuted }]}>
+                Accuracy {accuracy}% • Total Points: {state.userStats.totalPoints} pts
+              </Text>
+              <View style={{ width: '100%' }}>
+                <PrimaryButton label="Return to Dashboard" onPress={endQuiz} />
+              </View>
+            </AppCard>
+          </FadeInView>
+
+          <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>
+            Answer Review ({session.answers.length})
+          </Text>
+
+          {session.questions.map((q, idx) => {
+            const answer = session.answers[idx];
+            const isCorrect = answer?.isCorrect ?? false;
+            return (
+              <FadeInView key={q.id} delay={Math.min(idx * 40, 240)}>
+                <AppCard
+                  style={[
+                    styles.reviewCard,
+                    { borderColor: isCorrect ? theme.success : theme.danger },
+                  ]}
+                >
+                  <View style={styles.reviewHeader}>
+                    <Text
+                      style={[
+                        TYPOGRAPHY.eyebrow,
+                        { color: isCorrect ? theme.success : theme.danger },
+                      ]}
+                    >
+                      Q{idx + 1} • {isCorrect ? 'CORRECT ✓' : 'INCORRECT ✕'}
+                    </Text>
+                    <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
+                      {answer?.timeSpentSeconds ?? 0}s
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.reviewPrompt, { color: theme.text }]}>{q.prompt}</Text>
+                  <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
+                    Your answer: {q.options[answer?.selectedIndex ?? 0]}
+                  </Text>
+                  {!isCorrect && (
+                    <Text style={[TYPOGRAPHY.caption, { color: theme.success }]}>
+                      Correct answer: {q.options[q.correctIndex]}
+                    </Text>
+                  )}
+                  <View style={[styles.explainBox, { backgroundColor: theme.surfaceElevated }]}>
+                    <Text style={[TYPOGRAPHY.caption, { color: theme.text }]}>
+                      {q.explanation}
+                    </Text>
+                  </View>
+                </AppCard>
+              </FadeInView>
+            );
+          })}
+        </View>
+      </ScrollView>
     );
   }
 
   const question = session.questions[session.currentIndex];
   const isBookmarked = state.bookmarkedQuestionIds.includes(question.id);
-  const progress = (session.currentIndex + (hasAnswered ? 1 : 0)) / session.questions.length;
+  const progress = (session.currentIndex + 1) / Math.max(1, session.questions.length);
 
-  const handleSelectOption = (index: number) => {
-    if (hasAnswered) return;
-    setSelectedIndex(index);
-    submitAnswer(index, elapsedSeconds);
-  };
-
-  const handleNext = () => {
+  const handleConfirmNext = () => {
+    if (selectedIndex === null) return;
+    submitAnswer(selectedIndex, elapsedSeconds);
     setSelectedIndex(null);
     setHoveredOption(null);
     resetTimer();
@@ -127,25 +173,23 @@ export function QuizPlayScreen() {
         <View style={styles.optionsList}>
           {question.options.map((option, idx) => {
             const isSelected = selectedIndex === idx;
-            const isCorrectOption = idx === question.correctIndex;
-            const isHovered = hoveredOption === idx && !hasAnswered;
+            const isHovered = hoveredOption === idx;
 
-            let bg = isHovered ? theme.glassHover : theme.glassSurface;
-            let border = isHovered ? theme.glassHighlight : theme.glassBorder;
-            if (hasAnswered) {
-              if (isCorrectOption) {
-                bg = theme.successSoft;
-                border = theme.success;
-              } else if (isSelected) {
-                bg = theme.dangerSoft;
-                border = theme.danger;
-              }
-            }
+            const bg = isSelected
+              ? theme.primarySoft
+              : isHovered
+                ? theme.glassHover
+                : theme.glassSurface;
+            const border = isSelected
+              ? theme.primary
+              : isHovered
+                ? theme.glassHighlight
+                : theme.glassBorder;
 
             return (
               <Pressable
                 key={option}
-                onPress={() => handleSelectOption(idx)}
+                onPress={() => setSelectedIndex(idx)}
                 onHoverIn={() => setHoveredOption(idx)}
                 onHoverOut={() => setHoveredOption(null)}
                 style={[
@@ -163,37 +207,17 @@ export function QuizPlayScreen() {
           })}
         </View>
 
-        {hasAnswered && (
-          <FadeInView>
-            <AppCard elevated style={{ borderColor: theme.glassHighlight }}>
-              <Text
-                style={[
-                  TYPOGRAPHY.eyebrow,
-                  {
-                    color:
-                      selectedIndex === question.correctIndex ? theme.success : theme.gold,
-                    marginBottom: 6,
-                  },
-                ]}
-              >
-                {selectedIndex === question.correctIndex ? 'INSIGHT UNLOCKED' : 'CULTURAL NOTE'}
-              </Text>
-              <Text style={[TYPOGRAPHY.body, { color: theme.text }]}>
-                {question.explanation}
-              </Text>
-              <View style={{ marginTop: SPACING.md }}>
-                <PrimaryButton
-                  label={
-                    session.currentIndex + 1 >= session.questions.length
-                      ? 'Finish Session'
-                      : 'Continue →'
-                  }
-                  onPress={handleNext}
-                />
-              </View>
-            </AppCard>
-          </FadeInView>
-        )}
+        <PrimaryButton
+          disabled={selectedIndex === null}
+          label={
+            selectedIndex === null
+              ? 'Select an Answer to Continue'
+              : session.currentIndex + 1 >= session.questions.length
+                ? 'Submit & View Results →'
+                : 'Next Question →'
+          }
+          onPress={handleConfirmNext}
+        />
       </View>
     </ScrollView>
   );
@@ -206,11 +230,6 @@ const styles = StyleSheet.create({
   },
   container: {
     gap: SPACING.md,
-  },
-  completedContainer: {
-    flex: 1,
-    padding: SPACING.md,
-    justifyContent: 'center',
   },
   summaryCard: {
     gap: SPACING.sm,
@@ -230,6 +249,24 @@ const styles = StyleSheet.create({
   summarySub: {
     textAlign: 'center',
     marginBottom: SPACING.md,
+  },
+  reviewCard: {
+    gap: 6,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewPrompt: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 22,
+  },
+  explainBox: {
+    borderRadius: RADIUS.sm,
+    padding: 10,
+    marginTop: 4,
   },
   topBar: {
     flexDirection: 'row',

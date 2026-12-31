@@ -62,6 +62,8 @@ export interface QuizSession {
   id: string;
   mode: QuizMode;
   categoryId: CategoryId | 'mixed';
+  difficultyFilter?: Difficulty | 'all';
+  topicTag?: string | 'all';
   questions: Question[];
   currentIndex: number;
   answers: AnswerRecord[];

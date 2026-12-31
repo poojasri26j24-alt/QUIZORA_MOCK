@@ -15,6 +15,7 @@ import {
 import {
   AnswerRecord,
   CategoryId,
+  Difficulty,
   QuizMode,
   QuizSession,
   ThemePreference,
@@ -220,7 +221,13 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
 
 interface QuizStoreContextValue {
   state: QuizStoreState;
-  startQuiz: (mode: QuizMode, categoryId?: CategoryId | 'mixed') => void;
+  startQuiz: (
+    mode: QuizMode,
+    categoryId?: CategoryId | 'mixed',
+    difficulty?: Difficulty | 'all',
+    questionLimit?: number,
+    topicTag?: string | 'all'
+  ) => void;
   submitAnswer: (selectedIndex: number, timeSpentSeconds: number) => void;
   nextQuestion: () => void;
   endQuiz: () => void;
@@ -274,10 +281,19 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   const startQuiz = useCallback(
-    (mode: QuizMode, categoryId: CategoryId | 'mixed' = 'mixed') => {
+    (
+      mode: QuizMode,
+      categoryId: CategoryId | 'mixed' = 'mixed',
+      difficulty: Difficulty | 'all' = 'all',
+      questionLimit: number = 5,
+      topicTag: string | 'all' = 'all'
+    ) => {
       const session = createQuizSession({
         mode,
         categoryId,
+        difficulty,
+        topicTag,
+        questionLimit,
         reviewMap: state.reviewMap,
       });
       dispatch({ type: 'START_SESSION', payload: session });
