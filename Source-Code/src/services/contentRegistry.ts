@@ -1,4 +1,11 @@
-import { LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
+import {
+  EXPANDED_CATEGORIES,
+  EXPANDED_GUIDES,
+  EXPANDED_QUESTIONS,
+  LEARNING_GUIDES,
+  QUESTION_BANK,
+  QUIZ_CATEGORIES,
+} from '../data';
 import { CategoryLearningGuide, Question, QuizCategory } from '../types';
 
 export interface ContentPack {
@@ -16,9 +23,9 @@ export interface ContentValidationResult {
 
 const VALID_DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
 
-let dynamicCategories: QuizCategory[] = [...QUIZ_CATEGORIES];
-let dynamicGuides: CategoryLearningGuide[] = [...LEARNING_GUIDES];
-let dynamicQuestions: Question[] = [...QUESTION_BANK];
+let dynamicCategories: QuizCategory[] = [...QUIZ_CATEGORIES, ...EXPANDED_CATEGORIES];
+let dynamicGuides: CategoryLearningGuide[] = [...LEARNING_GUIDES, ...EXPANDED_GUIDES];
+let dynamicQuestions: Question[] = [...QUESTION_BANK, ...EXPANDED_QUESTIONS];
 
 export function validateCategory(cat: QuizCategory): string | null {
   if (!cat.id?.trim()) return 'Category id is required';

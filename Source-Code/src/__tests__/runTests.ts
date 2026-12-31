@@ -57,10 +57,10 @@ function runAllTests(): void {
     100
   );
 
-  // 2. Content & Categories (10 categories, 10 guides, 30 questions)
-  assert.equal(getCategories().length, 10);
-  assert.equal(getLearningGuides().length, 10);
-  assert.equal(getQuestions().length, 30);
+  // 2. Content & Categories (20 topics, 20 guides, 60 questions)
+  assert.equal(getCategories().length, 20);
+  assert.equal(getLearningGuides().length, 20);
+  assert.equal(getQuestions().length, 60);
 
   // 3. Quiz Filtering & Option Randomisation
   const easyTamil = getFilteredQuestions('tamil_culture', 'easy', 'all');

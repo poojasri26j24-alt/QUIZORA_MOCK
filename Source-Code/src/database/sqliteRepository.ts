@@ -1,4 +1,5 @@
-import { ACHIEVEMENT_BADGES, LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
+import { ACHIEVEMENT_BADGES } from '../data';
+import { getCategories, getLearningGuides, getQuestions } from '../services/contentRegistry';
 import {
   AnswerRecord,
   CategoryId,
@@ -27,7 +28,7 @@ async function getDatabase(): Promise<NativeDatabase | null> {
 }
 
 async function seedStaticTables(db: NativeDatabase): Promise<void> {
-  for (const cat of QUIZ_CATEGORIES) {
+  for (const cat of getCategories()) {
     await db.runAsync(
       `INSERT OR IGNORE INTO categories (id, title, subtitle, icon, accent_color, region_tag, image_url)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -35,7 +36,7 @@ async function seedStaticTables(db: NativeDatabase): Promise<void> {
     );
   }
 
-  for (const guide of LEARNING_GUIDES) {
+  for (const guide of getLearningGuides()) {
     await db.runAsync(
       `INSERT OR IGNORE INTO topics (category_id, introduction, historical_facts_json, examples_json, did_you_know, related_category_ids_json)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -50,7 +51,7 @@ async function seedStaticTables(db: NativeDatabase): Promise<void> {
     );
   }
 
-  for (const q of QUESTION_BANK) {
+  for (const q of getQuestions()) {
     await db.runAsync(
       `INSERT OR IGNORE INTO questions (id, category_id, difficulty, prompt, options_json, correct_index, explanation, tags_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -259,7 +260,7 @@ export async function syncToDatabase(state: PersistedAppState): Promise<void> {
       await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, val]);
     }
 
-    for (const cat of QUIZ_CATEGORIES) {
+    for (const cat of getCategories()) {
       const isFav = state.favoriteCategoryIds.includes(cat.id) ? 1 : 0;
       const isComp = state.completedCategoryIds.includes(cat.id) ? 1 : 0;
       const recentIdx = state.recentlyViewedCategoryIds.indexOf(cat.id);

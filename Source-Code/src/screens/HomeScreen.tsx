@@ -207,7 +207,7 @@ export function HomeScreen() {
                 <AppCard
                   onPress={() => {
                     recordViewedCategory(category.id);
-                    startQuiz('smart_adaptive', category.id);
+                    router.push(`/topic/${category.id}`);
                   }}
                   style={styles.categoryCard}
                 >
@@ -264,6 +264,26 @@ export function HomeScreen() {
                         progress={topicAccuracy / 100}
                         color={category.accentColor}
                       />
+                      <View style={styles.topicActions}>
+                        <Pressable
+                          onPress={() => {
+                            recordViewedCategory(category.id);
+                            router.push(`/topic/${category.id}`);
+                          }}
+                          style={[styles.miniAction, { backgroundColor: theme.glassSurface, borderColor: theme.glassBorder }]}
+                        >
+                          <Text style={[styles.miniActionText, { color: theme.text }]}>📖 Study</Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => {
+                            recordViewedCategory(category.id);
+                            startQuiz('smart_adaptive', category.id);
+                          }}
+                          style={[styles.miniAction, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}
+                        >
+                          <Text style={[styles.miniActionText, { color: theme.primary }]}>⚡ Quiz</Text>
+                        </Pressable>
+                      </View>
                     </View>
                   </View>
                 </AppCard>
@@ -402,5 +422,20 @@ const styles = StyleSheet.create({
   },
   categorySub: {
     fontSize: 12,
+  },
+  topicActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  miniAction: {
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  miniActionText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });

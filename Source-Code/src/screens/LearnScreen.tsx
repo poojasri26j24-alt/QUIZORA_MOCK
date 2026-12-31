@@ -218,7 +218,7 @@ export function LearnScreen() {
                 { color: selectedFilter === 'all' ? theme.primary : theme.textMuted },
               ]}
             >
-              All 10 Categories
+              All {getCategories().length} Topics
             </Text>
           </Pressable>
 
