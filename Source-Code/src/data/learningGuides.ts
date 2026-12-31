@@ -13,6 +13,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Atithi Devo Bhava', 'Vasudhaiva Kutumbakam', 'Nalanda University', 'Ayurveda & Yoga'],
     didYouKnow:
       'The concept of zero (shunya) as a placeholder and number was formalized by Indian mathematician Brahmagupta in 628 CE in the Brahmasphutasiddhanta.',
+    relatedCategoryIds: ['tamil_culture', 'festivals', 'heritage'],
   },
   {
     categoryId: 'tamil_culture',
@@ -26,6 +27,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Thirukkural (1,330 couplets)', 'Silappatikaram', 'Keezhadi Excavations', 'Puhar Port'],
     didYouKnow:
       'Thirukkural by Thiruvalluvar is one of the most translated non-religious ethical texts in the world, quoted across cultures for its universal wisdom.',
+    relatedCategoryIds: ['languages', 'monuments', 'indian_culture'],
   },
   {
     categoryId: 'world_culture',
@@ -39,6 +41,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Japanese Kintsugi', 'African Ubuntu', 'Silk Road Exchanges', 'Nordic Friluftsliv'],
     didYouKnow:
       'Traditional Japanese tea masters practice "Ichi-go ichi-e" ("one time, one meeting"), treating every gathering as a unique, unrepeatable moment.',
+    relatedCategoryIds: ['heritage', 'food', 'festivals'],
   },
   {
     categoryId: 'festivals',
@@ -52,6 +55,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Pongal & Diwali', 'Nowruz (Spring Equinox)', 'Día de los Muertos', 'Songkran'],
     didYouKnow:
       'During Diwali, millions of clay oil lamps (diyas) are lit simultaneously, symbolizing the triumph of inner knowledge over ignorance.',
+    relatedCategoryIds: ['indian_culture', 'tamil_culture', 'food'],
   },
   {
     categoryId: 'art_dance',
@@ -65,6 +69,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Bharatanatyam', 'Kathakali', 'Warli Folk Art', 'Thanjavur Gold-Foil Painting'],
     didYouKnow:
       'In classical Indian dance, hand gestures called Mudras form a complete visual vocabulary capable of expressing complex emotions and natural elements.',
+    relatedCategoryIds: ['tamil_culture', 'heritage', 'monuments'],
   },
   {
     categoryId: 'heritage',
@@ -78,6 +83,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Ellora & Ajanta Caves', 'Machu Picchu', 'Timbuktu Manuscripts', 'Great Living Chola Temples'],
     didYouKnow:
       'The monolithic Kailasa Temple (Cave 16) at Ellora was carved top-down from a single basalt cliff, removing an estimated 200,000 tons of rock.',
+    relatedCategoryIds: ['monuments', 'world_culture', 'art_dance'],
   },
   {
     categoryId: 'food',
@@ -91,6 +97,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Banana Leaf Virundhu', 'Chettinad Spices', 'Ethiopian Injera', 'Jollof Rice'],
     didYouKnow:
       'Chettinad cuisine from Karaikudi uses sun-dried spices like kalpasi (stone flower) and marathi mokku (kapok buds) that give it a distinct aroma.',
+    relatedCategoryIds: ['festivals', 'tamil_culture', 'world_culture'],
   },
   {
     categoryId: 'monuments',
@@ -104,6 +111,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Brihadeeswarar Temple', 'Mahabalipuram Shore Temple', 'Petra', 'Alhambra'],
     didYouKnow:
       'The Brihadeeswarar Temple’s vimana (tower) rises over 60 meters and is crowned by a massive 80-ton granite capstone.',
+    relatedCategoryIds: ['heritage', 'tamil_culture', 'art_dance'],
   },
   {
     categoryId: 'languages',
@@ -117,6 +125,7 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Classical Tamil', 'Tolkappiyam', 'Hangul (Korea)', 'Rosetta Stone Scripts'],
     didYouKnow:
       'The Rosetta Stone’s three-script decree (Hieroglyphs, Demotic, Ancient Greek) gave Jean-François Champollion the key to decipher Egyptian hieroglyphs in 1822.',
+    relatedCategoryIds: ['tamil_culture', 'famous_personalities', 'world_culture'],
   },
   {
     categoryId: 'famous_personalities',
@@ -130,5 +139,6 @@ export const LEARNING_GUIDES: readonly CategoryLearningGuide[] = [
     examples: ['Thiruvalluvar', 'Rabindranath Tagore', 'Subramania Bharati', 'Sir C. V. Raman'],
     didYouKnow:
       'India celebrates National Science Day every February 28 to commemorate Sir C. V. Raman’s discovery of light scattering in 1928.',
+    relatedCategoryIds: ['indian_culture', 'tamil_culture', 'languages'],
   },
 ];

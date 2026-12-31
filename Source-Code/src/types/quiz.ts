@@ -25,6 +25,7 @@ export interface QuizCategory {
   icon: string;
   accentColor: string;
   regionTag: string;
+  imageUrl: string;
 }
 
 export interface CategoryLearningGuide {
@@ -33,6 +34,7 @@ export interface CategoryLearningGuide {
   historicalFacts: readonly string[];
   examples: readonly string[];
   didYouKnow: string;
+  relatedCategoryIds: readonly CategoryId[];
 }
 
 export interface Question {

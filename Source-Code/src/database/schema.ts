@@ -16,6 +16,7 @@ export interface PersistedAppState {
   bookmarkedQuestionIds: string[];
   favoriteCategoryIds: CategoryId[];
   recentlyViewedCategoryIds: CategoryId[];
+  completedCategoryIds: CategoryId[];
 }
 
 export const DEFAULT_USER_STATS: UserStats = {
@@ -43,4 +44,5 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   bookmarkedQuestionIds: [],
   favoriteCategoryIds: [],
   recentlyViewedCategoryIds: [],
+  completedCategoryIds: [],
 };

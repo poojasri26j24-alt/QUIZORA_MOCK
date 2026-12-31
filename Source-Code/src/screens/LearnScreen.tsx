@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
 import { AppCard, FadeInView, PrimaryButton, SearchBar } from '../components';
 import { LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
@@ -11,6 +12,7 @@ type FilterMode = CategoryId | 'all' | 'bookmarked' | 'favorites';
 
 export function LearnScreen() {
   const theme = useAppTheme();
+  const router = useRouter();
   const { contentMaxWidth } = useResponsiveLayout();
   const {
     state,
@@ -317,6 +319,16 @@ export function LearnScreen() {
                     {guide.didYouKnow}
                   </Text>
                 </View>
+
+                <PrimaryButton
+                  label={
+                    state.completedCategoryIds.includes(guide.categoryId)
+                      ? 'Open Full Topic Guide (Completed ✓) →'
+                      : 'Open Full Topic Guide & Cultural Images →'
+                  }
+                  variant="outline"
+                  onPress={() => router.push(`/topic/${guide.categoryId}`)}
+                />
               </AppCard>
             </FadeInView>
           );

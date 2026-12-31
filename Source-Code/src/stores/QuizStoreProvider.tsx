@@ -36,6 +36,7 @@ type QuizAction =
   | { type: 'SET_DAILY_GOAL'; payload: number }
   | { type: 'TOGGLE_BOOKMARK'; payload: string }
   | { type: 'TOGGLE_FAVORITE_CATEGORY'; payload: CategoryId }
+  | { type: 'TOGGLE_COMPLETED_CATEGORY'; payload: CategoryId }
   | { type: 'RECORD_VIEWED_CATEGORY'; payload: CategoryId }
   | { type: 'COMPLETE_ONBOARDING' }
   | { type: 'REPLAY_ONBOARDING' }
@@ -185,6 +186,16 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
       };
     }
 
+    case 'TOGGLE_COMPLETED_CATEGORY': {
+      const exists = state.completedCategoryIds.includes(action.payload);
+      return {
+        ...state,
+        completedCategoryIds: exists
+          ? state.completedCategoryIds.filter((id) => id !== action.payload)
+          : [action.payload, ...state.completedCategoryIds],
+      };
+    }
+
     case 'RECORD_VIEWED_CATEGORY': {
       const filtered = state.recentlyViewedCategoryIds.filter((id) => id !== action.payload);
       return {
@@ -217,6 +228,7 @@ interface QuizStoreContextValue {
   setDailyGoal: (target: number) => void;
   toggleBookmark: (questionId: string) => void;
   toggleFavoriteCategory: (categoryId: CategoryId) => void;
+  toggleCompletedCategory: (categoryId: CategoryId) => void;
   recordViewedCategory: (categoryId: CategoryId) => void;
   completeOnboarding: () => void;
   replayOnboarding: () => void;
@@ -245,6 +257,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       bookmarkedQuestionIds: state.bookmarkedQuestionIds,
       favoriteCategoryIds: state.favoriteCategoryIds,
       recentlyViewedCategoryIds: state.recentlyViewedCategoryIds,
+      completedCategoryIds: state.completedCategoryIds,
     });
   }, [
     state.isHydrated,
@@ -257,6 +270,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     state.bookmarkedQuestionIds,
     state.favoriteCategoryIds,
     state.recentlyViewedCategoryIds,
+    state.completedCategoryIds,
   ]);
 
   const startQuiz = useCallback(
@@ -299,6 +313,10 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'TOGGLE_FAVORITE_CATEGORY', payload: categoryId });
   }, []);
 
+  const toggleCompletedCategory = useCallback((categoryId: CategoryId) => {
+    dispatch({ type: 'TOGGLE_COMPLETED_CATEGORY', payload: categoryId });
+  }, []);
+
   const recordViewedCategory = useCallback((categoryId: CategoryId) => {
     dispatch({ type: 'RECORD_VIEWED_CATEGORY', payload: categoryId });
   }, []);
@@ -327,6 +345,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       setDailyGoal,
       toggleBookmark,
       toggleFavoriteCategory,
+      toggleCompletedCategory,
       recordViewedCategory,
       completeOnboarding,
       replayOnboarding,
@@ -342,6 +361,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       setDailyGoal,
       toggleBookmark,
       toggleFavoriteCategory,
+      toggleCompletedCategory,
       recordViewedCategory,
       completeOnboarding,
       replayOnboarding,

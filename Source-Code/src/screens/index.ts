@@ -1,5 +1,6 @@
 export * from './HomeScreen';
 export * from './LearnScreen';
+export * from './TopicDetailScreen';
 export * from './QuizHubScreen';
 export * from './QuizPlayScreen';
 export * from './AnalyticsScreen';

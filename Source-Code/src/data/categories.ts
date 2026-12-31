@@ -8,6 +8,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🪔',
     accentColor: '#F59E0B',
     regionTag: 'India',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/800px-Taj_Mahal_%28Edited%29.jpeg',
   },
   {
     id: 'tamil_culture',
@@ -16,6 +17,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🌺',
     accentColor: '#E11D48',
     regionTag: 'Tamil Nadu',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Brihadeeswarar_Temple_Thanjavur.jpg/800px-Brihadeeswarar_Temple_Thanjavur.jpg',
   },
   {
     id: 'world_culture',
@@ -24,6 +26,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🌍',
     accentColor: '#0EA5E9',
     regionTag: 'Global',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Machu_Picchu%2C_Peru.jpg/800px-Machu_Picchu%2C_Peru.jpg',
   },
   {
     id: 'festivals',
@@ -32,6 +35,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🏮',
     accentColor: '#EC4899',
     regionTag: 'Celebrations',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Diwali_diyas.jpg/800px-Diwali_diyas.jpg',
   },
   {
     id: 'art_dance',
@@ -40,6 +44,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '💃',
     accentColor: '#8B5CF6',
     regionTag: 'Arts',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Bharatanatyam_dancer.jpg/800px-Bharatanatyam_dancer.jpg',
   },
   {
     id: 'heritage',
@@ -48,6 +53,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🏛️',
     accentColor: '#6366F1',
     regionTag: 'Heritage',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Kailasa_temple_at_Ellora.jpg/800px-Kailasa_temple_at_Ellora.jpg',
   },
   {
     id: 'food',
@@ -56,6 +62,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🍛',
     accentColor: '#10B981',
     regionTag: 'Cuisine',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/South_Indian_Sadhya.jpg/800px-South_Indian_Sadhya.jpg',
   },
   {
     id: 'monuments',
@@ -64,6 +71,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '🕌',
     accentColor: '#D97706',
     regionTag: 'Landmarks',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Treasury_petra_crop.jpeg/800px-Treasury_petra_crop.jpeg',
   },
   {
     id: 'languages',
@@ -72,6 +80,7 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '📜',
     accentColor: '#0284C7',
     regionTag: 'Linguistics',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Rosetta_Stone.JPG/800px-Rosetta_Stone.JPG',
   },
   {
     id: 'famous_personalities',
@@ -80,5 +89,6 @@ export const QUIZ_CATEGORIES: readonly QuizCategory[] = [
     icon: '👑',
     accentColor: '#14B8A6',
     regionTag: 'Icons',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Rabindranath_Tagore_unknown_location.jpg/800px-Rabindranath_Tagore_unknown_location.jpg',
   },
 ];
