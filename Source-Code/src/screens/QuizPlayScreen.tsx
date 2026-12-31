@@ -35,6 +35,21 @@ export function QuizPlayScreen() {
   }, [isCompleted, session?.id]);
 
   const { elapsedSeconds, resetTimer } = useQuizTimer(Boolean(session) && !isCompleted);
+  const isTimedChallenge = session?.mode === 'timed_sprint';
+  const timeLimitSeconds = (session?.questions.length ?? 5) * 18;
+  const remainingSeconds = Math.max(0, timeLimitSeconds - elapsedSeconds);
+
+  useEffect(() => {
+    if (
+      isTimedChallenge &&
+      !isCompleted &&
+      !hasSubmitted &&
+      remainingSeconds === 0
+    ) {
+      setHasSubmitted(true);
+      finalizeQuiz(elapsedSeconds);
+    }
+  }, [elapsedSeconds, finalizeQuiz, hasSubmitted, isCompleted, isTimedChallenge, remainingSeconds]);
 
   if (!session) return null;
 
@@ -319,8 +334,11 @@ export function QuizPlayScreen() {
               { backgroundColor: theme.primarySoft, borderColor: theme.glassBorder },
             ]}
           >
-            <Text style={[styles.metaText, { color: theme.primary }]}>
-              {answeredCount}/{session.questions.length} Answered • {formatDuration(elapsedSeconds)}
+            <Text style={[styles.metaText, { color: isTimedChallenge && remainingSeconds <= 20 ? theme.danger : theme.primary }]}>
+              {answeredCount}/{session.questions.length} •{' '}
+              {isTimedChallenge
+                ? `⏱ ${formatDuration(remainingSeconds)}`
+                : formatDuration(elapsedSeconds)}
             </Text>
           </View>
 

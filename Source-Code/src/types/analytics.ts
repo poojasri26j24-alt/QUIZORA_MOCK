@@ -29,6 +29,14 @@ export interface SmartRecommendation {
   priorityDifficulty: Difficulty;
 }
 
+export interface AchievementBadge {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  rewardPoints: number;
+}
+
 export interface UserStats {
   totalQuizzesCompleted: number;
   totalQuestionsAnswered: number;

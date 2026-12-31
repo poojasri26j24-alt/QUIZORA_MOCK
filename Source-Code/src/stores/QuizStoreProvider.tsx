@@ -8,6 +8,7 @@ import {
 } from '../database';
 import {
   createQuizSession,
+  evaluateAchievements,
   reorderRemainingForAdaptive,
   updateReviewSchedule,
   updateStreakStats,
@@ -136,10 +137,15 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
       const streakUpdated = updateStreakStats(state.userStats);
       const isSameDailyDate = streakUpdated.dailyProgressDate === today;
       const isDailyChallenge = session.mode === 'timed_sprint';
+      const dailyRewardKey = `daily_${today}`;
       const shouldAwardDailyBonus =
-        isDailyChallenge && streakUpdated.dailyChallengeCompletedDate !== today;
+        isDailyChallenge && !state.claimedRewardIds.includes(dailyRewardKey);
 
-      const nextStats = {
+      const claimedWithDaily = shouldAwardDailyBonus
+        ? [...state.claimedRewardIds, dailyRewardKey]
+        : state.claimedRewardIds;
+
+      const preBadgeStats = {
         ...streakUpdated,
         totalQuizzesCompleted: streakUpdated.totalQuizzesCompleted + 1,
         totalQuestionsAnswered: streakUpdated.totalQuestionsAnswered + records.length,
@@ -153,7 +159,20 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
           ? today
           : streakUpdated.dailyChallengeCompletedDate,
       };
-      nextStats.readinessScore = calculateReadinessScore(nextStats);
+      preBadgeStats.readinessScore = calculateReadinessScore(preBadgeStats);
+
+      const badgeResult = evaluateAchievements({
+        stats: preBadgeStats,
+        completedCategoriesCount: state.completedCategoryIds.length,
+        bookmarksCount: state.bookmarkedQuestionIds.length,
+        existingUnlockedIds: state.unlockedBadgeIds,
+        existingClaimedRewardIds: claimedWithDaily,
+      });
+
+      const nextStats = {
+        ...preBadgeStats,
+        totalPoints: preBadgeStats.totalPoints + badgeResult.newlyAwardedPoints,
+      };
 
       return {
         ...state,
@@ -165,6 +184,8 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
         userStats: nextStats,
         answerHistory: [...state.answerHistory, ...records],
         reviewMap: nextReviewMap,
+        unlockedBadgeIds: badgeResult.unlockedBadgeIds,
+        claimedRewardIds: badgeResult.claimedRewardIds,
       };
     }
 
@@ -306,11 +327,27 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
 
     case 'TOGGLE_BOOKMARK': {
       const exists = state.bookmarkedQuestionIds.includes(action.payload);
+      const nextBookmarks = exists
+        ? state.bookmarkedQuestionIds.filter((id) => id !== action.payload)
+        : [action.payload, ...state.bookmarkedQuestionIds];
+
+      const badgeResult = evaluateAchievements({
+        stats: state.userStats,
+        completedCategoriesCount: state.completedCategoryIds.length,
+        bookmarksCount: nextBookmarks.length,
+        existingUnlockedIds: state.unlockedBadgeIds,
+        existingClaimedRewardIds: state.claimedRewardIds,
+      });
+
       return {
         ...state,
-        bookmarkedQuestionIds: exists
-          ? state.bookmarkedQuestionIds.filter((id) => id !== action.payload)
-          : [action.payload, ...state.bookmarkedQuestionIds],
+        bookmarkedQuestionIds: nextBookmarks,
+        unlockedBadgeIds: badgeResult.unlockedBadgeIds,
+        claimedRewardIds: badgeResult.claimedRewardIds,
+        userStats: {
+          ...state.userStats,
+          totalPoints: state.userStats.totalPoints + badgeResult.newlyAwardedPoints,
+        },
       };
     }
 
@@ -326,11 +363,27 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
 
     case 'TOGGLE_COMPLETED_CATEGORY': {
       const exists = state.completedCategoryIds.includes(action.payload);
+      const nextCompleted = exists
+        ? state.completedCategoryIds.filter((id) => id !== action.payload)
+        : [action.payload, ...state.completedCategoryIds];
+
+      const badgeResult = evaluateAchievements({
+        stats: state.userStats,
+        completedCategoriesCount: nextCompleted.length,
+        bookmarksCount: state.bookmarkedQuestionIds.length,
+        existingUnlockedIds: state.unlockedBadgeIds,
+        existingClaimedRewardIds: state.claimedRewardIds,
+      });
+
       return {
         ...state,
-        completedCategoryIds: exists
-          ? state.completedCategoryIds.filter((id) => id !== action.payload)
-          : [action.payload, ...state.completedCategoryIds],
+        completedCategoryIds: nextCompleted,
+        unlockedBadgeIds: badgeResult.unlockedBadgeIds,
+        claimedRewardIds: badgeResult.claimedRewardIds,
+        userStats: {
+          ...state.userStats,
+          totalPoints: state.userStats.totalPoints + badgeResult.newlyAwardedPoints,
+        },
       };
     }
 
@@ -406,6 +459,8 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       favoriteCategoryIds: state.favoriteCategoryIds,
       recentlyViewedCategoryIds: state.recentlyViewedCategoryIds,
       completedCategoryIds: state.completedCategoryIds,
+      unlockedBadgeIds: state.unlockedBadgeIds,
+      claimedRewardIds: state.claimedRewardIds,
     });
   }, [
     state.isHydrated,
@@ -419,6 +474,8 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     state.favoriteCategoryIds,
     state.recentlyViewedCategoryIds,
     state.completedCategoryIds,
+    state.unlockedBadgeIds,
+    state.claimedRewardIds,
   ]);
 
   const startQuiz = useCallback(

@@ -17,6 +17,8 @@ export interface PersistedAppState {
   favoriteCategoryIds: CategoryId[];
   recentlyViewedCategoryIds: CategoryId[];
   completedCategoryIds: CategoryId[];
+  unlockedBadgeIds: string[];
+  claimedRewardIds: string[];
 }
 
 export const DEFAULT_USER_STATS: UserStats = {
@@ -45,4 +47,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   favoriteCategoryIds: [],
   recentlyViewedCategoryIds: [],
   completedCategoryIds: [],
+  unlockedBadgeIds: [],
+  claimedRewardIds: [],
 };
