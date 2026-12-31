@@ -1,65 +1,86 @@
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-import { SPACING } from './theme';
-import { useAppTheme } from '../hooks';
+import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from './theme';
+import { AmbientBackground } from '../components';
+import { useAppTheme, useResponsiveLayout } from '../hooks';
 import { AnalyticsScreen, HomeScreen, QuizPlayScreen, SettingsScreen } from '../screens';
 import { useQuizStore } from '../stores';
 import { NavTabItem, TabRoute } from '../types';
 
 const NAV_TABS: readonly NavTabItem[] = [
-  { route: 'home', label: 'Home', icon: 'H' },
-  { route: 'analytics', label: 'Analytics', icon: 'A' },
-  { route: 'settings', label: 'Settings', icon: 'S' },
+  { route: 'home', label: 'Explore', icon: '✦' },
+  { route: 'analytics', label: 'Mastery', icon: '◈' },
+  { route: 'settings', label: 'Studio', icon: '⚙' },
 ];
 
 export function AppNavigator() {
   const theme = useAppTheme();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { state } = useQuizStore();
   const [activeTab, setActiveTab] = useState<TabRoute>('home');
 
-  if (state.activeSession) {
-    return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <QuizPlayScreen />
-      </SafeAreaView>
-    );
-  }
-
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-      <View style={styles.content}>
-        {activeTab === 'home' && <HomeScreen />}
-        {activeTab === 'analytics' && <AnalyticsScreen />}
-        {activeTab === 'settings' && <SettingsScreen />}
-      </View>
+    <AmbientBackground>
+      <SafeAreaView style={styles.safe}>
+        {state.activeSession ? (
+          <QuizPlayScreen />
+        ) : (
+          <>
+            <View style={styles.content}>
+              {activeTab === 'home' && <HomeScreen />}
+              {activeTab === 'analytics' && <AnalyticsScreen />}
+              {activeTab === 'settings' && <SettingsScreen />}
+            </View>
 
-      <View
-        style={[
-          styles.tabBar,
-          { backgroundColor: theme.surface, borderTopColor: theme.border },
-        ]}
-      >
-        {NAV_TABS.map((tab) => {
-          const isActive = activeTab === tab.route;
-          return (
-            <Pressable
-              key={tab.route}
-              onPress={() => setActiveTab(tab.route)}
-              style={styles.tabButton}
-            >
-              <Text
+            <View style={styles.tabBarWrapper} pointerEvents="box-none">
+              <View
                 style={[
-                  styles.tabLabel,
-                  { color: isActive ? theme.primary : theme.textMuted },
+                  styles.tabBar,
+                  getWebGlassStyle(24),
+                  getGlassShadow(theme.isDark),
+                  {
+                    maxWidth: Math.min(contentMaxWidth, 480),
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: theme.glassBorder,
+                  },
                 ]}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </SafeAreaView>
+                {NAV_TABS.map((tab) => {
+                  const isActive = activeTab === tab.route;
+                  return (
+                    <Pressable
+                      key={tab.route}
+                      onPress={() => setActiveTab(tab.route)}
+                      style={[
+                        styles.tabButton,
+                        isActive && { backgroundColor: theme.primarySoft },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.tabIcon,
+                          { color: isActive ? theme.primary : theme.textMuted },
+                        ]}
+                      >
+                        {tab.icon}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tabLabel,
+                          { color: isActive ? theme.primary : theme.textMuted },
+                        ]}
+                      >
+                        {tab.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </>
+        )}
+      </SafeAreaView>
+    </AmbientBackground>
   );
 }
 
@@ -70,15 +91,32 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  tabBarWrapper: {
+    position: 'absolute',
+    left: SPACING.md,
+    right: SPACING.md,
+    bottom: SPACING.md,
+    alignItems: 'center',
+  },
   tabBar: {
+    width: '100%',
     flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingVertical: SPACING.sm,
+    borderWidth: 1,
+    borderRadius: RADIUS.pill,
+    padding: 6,
+    gap: 6,
   },
   tabButton: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: RADIUS.pill,
+  },
+  tabIcon: {
+    fontSize: 14,
   },
   tabLabel: {
     fontSize: 13,

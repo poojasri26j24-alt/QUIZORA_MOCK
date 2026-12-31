@@ -1,38 +1,76 @@
-import React from 'react';
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { RADIUS, SPACING } from '../app/theme';
+import React, { useRef, useState } from 'react';
+import { Animated, Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../app/theme';
 import { useAppTheme } from '../hooks';
 
 interface AppCardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  elevated?: boolean;
 }
 
-export function AppCard({ children, style, onPress }: AppCardProps) {
+export function AppCard({ children, style, onPress, elevated = false }: AppCardProps) {
   const theme = useAppTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+  const [isHovered, setIsHovered] = useState(false);
 
-  const cardStyle = [
-    styles.card,
-    {
-      backgroundColor: theme.surface,
-      borderColor: theme.border,
-    },
-    style,
-  ];
+  const animateTo = (target: number) => {
+    Animated.spring(scale, {
+      toValue: target,
+      tension: 180,
+      friction: 14,
+      useNativeDriver: true,
+    }).start();
+  };
 
-  if (onPress) {
-    return (
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
-      >
-        {children}
-      </Pressable>
-    );
+  const baseBg = elevated
+    ? theme.surfaceElevated
+    : isHovered
+      ? theme.glassHover
+      : theme.glassSurface;
+
+  const baseBorder = isHovered ? theme.glassHighlight : theme.glassBorder;
+
+  const cardContent = (
+    <Animated.View
+      style={[
+        styles.card,
+        getWebGlassStyle(20),
+        getGlassShadow(theme.isDark),
+        {
+          backgroundColor: baseBg,
+          borderColor: baseBorder,
+          transform: [{ scale }],
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+
+  if (!onPress) {
+    return cardContent;
   }
 
-  return <View style={cardStyle}>{children}</View>;
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => {
+        setIsHovered(true);
+        animateTo(1.015);
+      }}
+      onHoverOut={() => {
+        setIsHovered(false);
+        animateTo(1);
+      }}
+      onPressIn={() => animateTo(0.98)}
+      onPressOut={() => animateTo(isHovered ? 1.015 : 1)}
+    >
+      {cardContent}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -40,8 +78,5 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     padding: SPACING.md,
-  },
-  pressed: {
-    opacity: 0.85,
   },
 });

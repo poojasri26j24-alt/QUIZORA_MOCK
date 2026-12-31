@@ -1,8 +1,8 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SPACING } from '../app/theme';
-import { AppCard, PrimaryButton } from '../components';
-import { useAppTheme } from '../hooks';
+import { SPACING, TYPOGRAPHY } from '../app/theme';
+import { AppCard, FadeInView, PrimaryButton } from '../components';
+import { useAppTheme, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';
 import { ThemePreference } from '../types';
 
@@ -14,63 +14,65 @@ const THEME_OPTIONS: readonly { label: string; value: ThemePreference }[] = [
 
 export function SettingsScreen() {
   const theme = useAppTheme();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { state, setThemePreference, resetProgress } = useQuizStore();
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={styles.container}
+      style={{ flex: 1 }}
+      contentContainerStyle={[styles.scrollContent, { alignItems: 'center' }]}
     >
-      <Text style={[styles.title, { color: theme.text }]}>Settings</Text>
+      <View style={[styles.container, { maxWidth: contentMaxWidth, width: '100%' }]}>
+        <FadeInView delay={0}>
+          <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>PREFERENCES</Text>
+          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Settings</Text>
+        </FadeInView>
 
-      <AppCard style={styles.card}>
-        <Text style={[styles.cardTitle, { color: theme.text }]}>Appearance</Text>
-        <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-          Switch between System, Light, and Dark modes
-        </Text>
-        <View style={styles.row}>
-          {THEME_OPTIONS.map((opt) => (
-            <View key={opt.value} style={{ flex: 1 }}>
-              <PrimaryButton
-                label={opt.label}
-                variant={state.themePreference === opt.value ? 'primary' : 'outline'}
-                onPress={() => setThemePreference(opt.value)}
-              />
+        <FadeInView delay={70}>
+          <AppCard elevated style={styles.card}>
+            <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Glass Appearance</Text>
+            <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
+              Switch seamlessly between System, Light, and Dark glass themes
+            </Text>
+            <View style={styles.row}>
+              {THEME_OPTIONS.map((opt) => (
+                <View key={opt.value} style={{ flex: 1 }}>
+                  <PrimaryButton
+                    label={opt.label}
+                    variant={state.themePreference === opt.value ? 'primary' : 'outline'}
+                    onPress={() => setThemePreference(opt.value)}
+                  />
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-      </AppCard>
+          </AppCard>
+        </FadeInView>
 
-      <AppCard style={styles.card}>
-        <Text style={[styles.cardTitle, { color: theme.text }]}>Local Learning Data</Text>
-        <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-          Quizzes completed: {state.userStats.totalQuizzesCompleted} • Best streak:{' '}
-          {state.userStats.bestStreakDays}d
-        </Text>
-        <PrimaryButton label="Reset All Progress" variant="secondary" onPress={resetProgress} />
-      </AppCard>
+        <FadeInView delay={140}>
+          <AppCard style={styles.card}>
+            <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Local Learning Data</Text>
+            <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
+              Quizzes completed: {state.userStats.totalQuizzesCompleted} • Best streak:{' '}
+              {state.userStats.bestStreakDays}d
+            </Text>
+            <PrimaryButton label="Reset All Progress" variant="secondary" onPress={resetProgress} />
+          </AppCard>
+        </FadeInView>
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scrollContent: {
     padding: SPACING.md,
-    gap: SPACING.md,
+    paddingBottom: 110,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
+  container: {
+    gap: SPACING.md,
   },
   card: {
     gap: SPACING.sm,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  cardSub: {
-    fontSize: 13,
   },
   row: {
     flexDirection: 'row',

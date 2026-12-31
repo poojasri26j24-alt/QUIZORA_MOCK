@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { RADIUS } from '../app/theme';
 import { useAppTheme } from '../hooks';
 
@@ -11,14 +11,28 @@ interface ProgressBarProps {
 export function ProgressBar({ progress, color }: ProgressBarProps) {
   const theme = useAppTheme();
   const clamped = Math.max(0, Math.min(1, progress));
+  const animated = useRef(new Animated.Value(clamped)).current;
+
+  useEffect(() => {
+    Animated.timing(animated, {
+      toValue: clamped,
+      duration: 380,
+      useNativeDriver: false,
+    }).start();
+  }, [animated, clamped]);
+
+  const widthInterpolate = animated.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '100%'],
+  });
 
   return (
     <View style={[styles.track, { backgroundColor: theme.border }]}>
-      <View
+      <Animated.View
         style={[
           styles.fill,
           {
-            width: `${Math.round(clamped * 100)}%`,
+            width: widthInterpolate,
             backgroundColor: color ?? theme.primary,
           },
         ]}
@@ -29,7 +43,7 @@ export function ProgressBar({ progress, color }: ProgressBarProps) {
 
 const styles = StyleSheet.create({
   track: {
-    height: 8,
+    height: 9,
     borderRadius: RADIUS.pill,
     overflow: 'hidden',
     width: '100%',

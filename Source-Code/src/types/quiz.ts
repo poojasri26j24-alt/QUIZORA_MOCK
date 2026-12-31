@@ -1,11 +1,11 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export type CategoryId =
-  | 'cs_fundamentals'
-  | 'data_structures'
-  | 'web_mobile'
-  | 'ai_logic'
-  | 'aptitude';
+  | 'world_heritage'
+  | 'languages_scripts'
+  | 'arts_architecture'
+  | 'culinary_traditions'
+  | 'festivals_folklore';
 
 export type QuizMode =
   | 'standard'
@@ -19,6 +19,7 @@ export interface QuizCategory {
   subtitle: string;
   icon: string;
   accentColor: string;
+  regionTag: string;
 }
 
 export interface Question {

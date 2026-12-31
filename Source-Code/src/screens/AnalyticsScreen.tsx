@@ -1,98 +1,104 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SPACING } from '../app/theme';
-import { AppCard, ProgressBar, StatPill } from '../components';
+import { SPACING, TYPOGRAPHY } from '../app/theme';
+import { AppCard, FadeInView, ProgressBar, StatPill } from '../components';
 import { QUIZ_CATEGORIES } from '../data';
-import { useAppTheme, useSmartInsights } from '../hooks';
+import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
 import { useQuizStore } from '../stores';
 
 export function AnalyticsScreen() {
   const theme = useAppTheme();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { state } = useQuizStore();
   const { topicMastery, overallAccuracy, dueReviewCount } = useSmartInsights();
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={styles.container}
+      style={{ flex: 1 }}
+      contentContainerStyle={[styles.scrollContent, { alignItems: 'center' }]}
     >
-      <Text style={[styles.title, { color: theme.text }]}>Smart Analytics</Text>
-      <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-        Topic mastery, spaced-repetition queue & readiness metrics
-      </Text>
+      <View style={[styles.container, { maxWidth: contentMaxWidth, width: '100%' }]}>
+        <FadeInView delay={0}>
+          <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>MASTERY OVERVIEW</Text>
+          <Text style={[TYPOGRAPHY.h1, { color: theme.text }]}>Smart Analytics</Text>
+          <Text style={[TYPOGRAPHY.caption, { color: theme.textMuted }]}>
+            Cultural topic mastery, spaced-repetition queue & readiness
+          </Text>
+        </FadeInView>
 
-      <View style={styles.statsRow}>
-        <StatPill label="Answered" value={`${state.userStats.totalQuestionsAnswered}`} />
-        <StatPill label="Accuracy" value={`${overallAccuracy}%`} />
-        <StatPill label="Readiness" value={`${state.userStats.readinessScore}%`} />
-      </View>
-
-      <AppCard>
-        <Text style={[styles.cardTitle, { color: theme.text }]}>Spaced Repetition Queue</Text>
-        <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-          {dueReviewCount === 0
-            ? 'All caught up! Missed or due questions will appear here automatically.'
-            : `${dueReviewCount} question(s) scheduled for optimal recall review.`}
-        </Text>
-      </AppCard>
-
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Topic Mastery</Text>
-      {topicMastery.map((item) => {
-        const category = QUIZ_CATEGORIES.find((c) => c.id === item.categoryId);
-        return (
-          <AppCard key={item.categoryId} style={styles.topicCard}>
-            <View style={styles.topicHeader}>
-              <Text style={[styles.topicName, { color: theme.text }]}>
-                {category?.title ?? item.categoryId}
-              </Text>
-              <Text style={[styles.masteryBadge, { color: theme.primary }]}>
-                {item.masteryLevel}
-              </Text>
-            </View>
-            <ProgressBar
-              progress={item.accuracyPercent / 100}
-              color={category?.accentColor ?? theme.primary}
+        <FadeInView delay={70}>
+          <View style={styles.statsRow}>
+            <StatPill
+              label="Answered"
+              value={`${state.userStats.totalQuestionsAnswered}`}
+              accent={theme.secondary}
             />
-            <Text style={[styles.topicMeta, { color: theme.textMuted }]}>
-              {item.attempts} attempts • {item.accuracyPercent}% accuracy • avg {item.averageSeconds}s/q
+            <StatPill label="Accuracy" value={`${overallAccuracy}%`} accent={theme.success} />
+            <StatPill
+              label="Readiness"
+              value={`${state.userStats.readinessScore}%`}
+              accent={theme.gold}
+            />
+          </View>
+        </FadeInView>
+
+        <FadeInView delay={130}>
+          <AppCard elevated>
+            <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Spaced Repetition Queue</Text>
+            <Text style={[TYPOGRAPHY.body, styles.cardSub, { color: theme.textMuted }]}>
+              {dueReviewCount === 0
+                ? 'All caught up! Missed or due cultural items will appear here automatically.'
+                : `${dueReviewCount} question(s) scheduled for optimal recall review.`}
             </Text>
           </AppCard>
-        );
-      })}
+        </FadeInView>
+
+        <Text style={[TYPOGRAPHY.h2, { color: theme.text }]}>Pathway Mastery</Text>
+        {topicMastery.map((item, idx) => {
+          const category = QUIZ_CATEGORIES.find((c) => c.id === item.categoryId);
+          return (
+            <FadeInView key={item.categoryId} delay={170 + idx * 45}>
+              <AppCard style={styles.topicCard}>
+                <View style={styles.topicHeader}>
+                  <Text style={[styles.topicName, { color: theme.text }]}>
+                    {category?.icon} {category?.title ?? item.categoryId}
+                  </Text>
+                  <Text style={[styles.masteryBadge, { color: theme.primary }]}>
+                    {item.masteryLevel}
+                  </Text>
+                </View>
+                <ProgressBar
+                  progress={item.accuracyPercent / 100}
+                  color={category?.accentColor ?? theme.primary}
+                />
+                <Text style={[styles.topicMeta, { color: theme.textMuted }]}>
+                  {item.attempts} attempts • {item.accuracyPercent}% accuracy • avg{' '}
+                  {item.averageSeconds}s/q
+                </Text>
+              </AppCard>
+            </FadeInView>
+          );
+        })}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scrollContent: {
     padding: SPACING.md,
+    paddingBottom: 110,
+  },
+  container: {
     gap: SPACING.md,
-    paddingBottom: SPACING.xl,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-  },
-  subtitle: {
-    fontSize: 13,
-    marginTop: -8,
   },
   statsRow: {
     flexDirection: 'row',
     gap: SPACING.sm,
   },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
   cardSub: {
-    fontSize: 13,
+    fontSize: 13.5,
     marginTop: 4,
-    lineHeight: 19,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
   },
   topicCard: {
     gap: SPACING.sm,
@@ -108,7 +114,7 @@ const styles = StyleSheet.create({
   },
   masteryBadge: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   topicMeta: {
     fontSize: 12,

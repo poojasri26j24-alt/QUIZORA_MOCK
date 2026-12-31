@@ -1,21 +1,25 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING } from '../app/theme';
-import { AppCard, PrimaryButton, ProgressBar } from '../components';
-import { useAppTheme, useQuizTimer } from '../hooks';
+import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
+import { AppCard, FadeInView, PrimaryButton, ProgressBar } from '../components';
+import { useAppTheme, useQuizTimer, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';
 import { calculateAccuracy, formatDuration } from '../utils';
 
 export function QuizPlayScreen() {
   const theme = useAppTheme();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { state, submitAnswer, nextQuestion, endQuiz } = useQuizStore();
   const session = state.activeSession;
 
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [hoveredOption, setHoveredOption] = useState<number | null>(null);
   const hasAnswered = selectedIndex !== null;
   const isCompleted = Boolean(session?.completedAt);
 
-  const { elapsedSeconds, resetTimer } = useQuizTimer(Boolean(session) && !hasAnswered && !isCompleted);
+  const { elapsedSeconds, resetTimer } = useQuizTimer(
+    Boolean(session) && !hasAnswered && !isCompleted
+  );
 
   if (!session) return null;
 
@@ -24,17 +28,25 @@ export function QuizPlayScreen() {
     const accuracy = calculateAccuracy(correctCount, session.answers.length);
 
     return (
-      <View style={[styles.completedContainer, { backgroundColor: theme.background }]}>
-        <AppCard style={styles.summaryCard}>
-          <Text style={[styles.summaryBadge, { color: theme.primary }]}>SESSION COMPLETE</Text>
-          <Text style={[styles.summaryScore, { color: theme.text }]}>
-            {correctCount} / {session.answers.length}
-          </Text>
-          <Text style={[styles.summarySub, { color: theme.textMuted }]}>
-            Accuracy {accuracy}% • Adaptive Difficulty Ended at {session.currentDifficulty.toUpperCase()}
-          </Text>
-          <PrimaryButton label="Back to Dashboard" onPress={endQuiz} />
-        </AppCard>
+      <View style={[styles.completedContainer, { alignItems: 'center' }]}>
+        <FadeInView style={{ width: '100%', maxWidth: 520 }}>
+          <AppCard elevated style={styles.summaryCard}>
+            <View style={[styles.badgePill, { backgroundColor: theme.goldSoft }]}>
+              <Text style={[TYPOGRAPHY.eyebrow, { color: theme.gold }]}>
+                CULTURAL SESSION COMPLETE
+              </Text>
+            </View>
+            <Text style={[styles.summaryScore, { color: theme.text }]}>
+              {correctCount} / {session.answers.length}
+            </Text>
+            <Text style={[TYPOGRAPHY.body, styles.summarySub, { color: theme.textMuted }]}>
+              Accuracy {accuracy}% • Adaptive Difficulty: {session.currentDifficulty.toUpperCase()}
+            </Text>
+            <View style={{ width: '100%' }}>
+              <PrimaryButton label="Return to Dashboard" onPress={endQuiz} />
+            </View>
+          </AppCard>
+        </FadeInView>
       </View>
     );
   }
@@ -50,87 +62,144 @@ export function QuizPlayScreen() {
 
   const handleNext = () => {
     setSelectedIndex(null);
+    setHoveredOption(null);
     resetTimer();
     nextQuestion();
   };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={styles.container}
+      style={{ flex: 1 }}
+      contentContainerStyle={[styles.scrollContent, { alignItems: 'center' }]}
     >
-      <View style={styles.topBar}>
-        <Pressable onPress={endQuiz}>
-          <Text style={[styles.exitText, { color: theme.textMuted }]}>Exit</Text>
-        </Pressable>
-        <Text style={[styles.metaText, { color: theme.textMuted }]}>
-          Q{session.currentIndex + 1}/{session.questions.length} • {question.difficulty.toUpperCase()}
-        </Text>
-        <Text style={[styles.metaText, { color: theme.primary }]}>
-          {formatDuration(elapsedSeconds)}
-        </Text>
-      </View>
+      <View style={[styles.container, { maxWidth: Math.min(contentMaxWidth, 720), width: '100%' }]}>
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={endQuiz}
+            style={[
+              styles.topPill,
+              getWebGlassStyle(12),
+              { backgroundColor: theme.glassSurface, borderColor: theme.glassBorder },
+            ]}
+          >
+            <Text style={[styles.exitText, { color: theme.textMuted }]}>← Exit</Text>
+          </Pressable>
 
-      <ProgressBar progress={progress} />
-
-      <AppCard>
-        <Text style={[styles.prompt, { color: theme.text }]}>{question.prompt}</Text>
-      </AppCard>
-
-      <View style={styles.optionsList}>
-        {question.options.map((option, idx) => {
-          const isSelected = selectedIndex === idx;
-          const isCorrectOption = idx === question.correctIndex;
-
-          let bg = theme.surface;
-          let border = theme.border;
-          if (hasAnswered) {
-            if (isCorrectOption) {
-              bg = theme.successSoft;
-              border = theme.success;
-            } else if (isSelected) {
-              bg = theme.dangerSoft;
-              border = theme.danger;
-            }
-          }
-
-          return (
-            <Pressable
-              key={option}
-              onPress={() => handleSelectOption(idx)}
-              style={[styles.optionButton, { backgroundColor: bg, borderColor: border }]}
-            >
-              <Text style={[styles.optionText, { color: theme.text }]}>{option}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {hasAnswered && (
-        <AppCard style={{ backgroundColor: theme.surfaceElevated }}>
-          <Text style={[styles.explainTitle, { color: theme.primary }]}>
-            {selectedIndex === question.correctIndex ? 'Correct!' : 'Explanation'}
-          </Text>
-          <Text style={[styles.explainBody, { color: theme.text }]}>{question.explanation}</Text>
-          <View style={{ marginTop: SPACING.md }}>
-            <PrimaryButton
-              label={
-                session.currentIndex + 1 >= session.questions.length
-                  ? 'Finish Session'
-                  : 'Next Question'
-              }
-              onPress={handleNext}
-            />
+          <View
+            style={[
+              styles.topPill,
+              getWebGlassStyle(12),
+              { backgroundColor: theme.primarySoft, borderColor: theme.glassBorder },
+            ]}
+          >
+            <Text style={[styles.metaText, { color: theme.primary }]}>
+              Q{session.currentIndex + 1}/{session.questions.length} •{' '}
+              {question.difficulty.toUpperCase()}
+            </Text>
           </View>
-        </AppCard>
-      )}
+
+          <View
+            style={[
+              styles.topPill,
+              getWebGlassStyle(12),
+              { backgroundColor: theme.glassSurface, borderColor: theme.glassBorder },
+            ]}
+          >
+            <Text style={[styles.metaText, { color: theme.gold }]}>
+              {formatDuration(elapsedSeconds)}
+            </Text>
+          </View>
+        </View>
+
+        <ProgressBar progress={progress} />
+
+        <FadeInView key={question.id}>
+          <AppCard elevated style={{ borderColor: theme.glassHighlight }}>
+            <Text style={[styles.prompt, { color: theme.text }]}>{question.prompt}</Text>
+          </AppCard>
+        </FadeInView>
+
+        <View style={styles.optionsList}>
+          {question.options.map((option, idx) => {
+            const isSelected = selectedIndex === idx;
+            const isCorrectOption = idx === question.correctIndex;
+            const isHovered = hoveredOption === idx && !hasAnswered;
+
+            let bg = isHovered ? theme.glassHover : theme.glassSurface;
+            let border = isHovered ? theme.glassHighlight : theme.glassBorder;
+            if (hasAnswered) {
+              if (isCorrectOption) {
+                bg = theme.successSoft;
+                border = theme.success;
+              } else if (isSelected) {
+                bg = theme.dangerSoft;
+                border = theme.danger;
+              }
+            }
+
+            return (
+              <Pressable
+                key={option}
+                onPress={() => handleSelectOption(idx)}
+                onHoverIn={() => setHoveredOption(idx)}
+                onHoverOut={() => setHoveredOption(null)}
+                style={[
+                  styles.optionButton,
+                  getWebGlassStyle(14),
+                  { backgroundColor: bg, borderColor: border },
+                ]}
+              >
+                <Text style={[styles.optionIndex, { color: theme.primary }]}>
+                  {String.fromCharCode(65 + idx)}
+                </Text>
+                <Text style={[styles.optionText, { color: theme.text }]}>{option}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {hasAnswered && (
+          <FadeInView>
+            <AppCard elevated style={{ borderColor: theme.glassHighlight }}>
+              <Text
+                style={[
+                  TYPOGRAPHY.eyebrow,
+                  {
+                    color:
+                      selectedIndex === question.correctIndex ? theme.success : theme.gold,
+                    marginBottom: 6,
+                  },
+                ]}
+              >
+                {selectedIndex === question.correctIndex ? 'INSIGHT UNLOCKED' : 'CULTURAL NOTE'}
+              </Text>
+              <Text style={[TYPOGRAPHY.body, { color: theme.text }]}>
+                {question.explanation}
+              </Text>
+              <View style={{ marginTop: SPACING.md }}>
+                <PrimaryButton
+                  label={
+                    session.currentIndex + 1 >= session.questions.length
+                      ? 'Finish Session'
+                      : 'Continue →'
+                  }
+                  onPress={handleNext}
+                />
+              </View>
+            </AppCard>
+          </FadeInView>
+        )}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  scrollContent: {
     padding: SPACING.md,
+    paddingBottom: SPACING.xl,
+  },
+  container: {
     gap: SPACING.md,
   },
   completedContainer: {
@@ -143,17 +212,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SPACING.lg,
   },
-  summaryBadge: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+  badgePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
   },
   summaryScore: {
-    fontSize: 40,
+    fontSize: 44,
     fontWeight: '900',
+    marginTop: SPACING.xs,
   },
   summarySub: {
-    fontSize: 13,
     textAlign: 'center',
     marginBottom: SPACING.md,
   },
@@ -161,39 +230,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  topPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
   },
   exitText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  metaText: {
     fontSize: 13,
     fontWeight: '700',
   },
+  metaText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
   prompt: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '700',
-    lineHeight: 26,
+    lineHeight: 28,
   },
   optionsList: {
     gap: SPACING.sm,
   },
   optionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
     padding: SPACING.md,
   },
+  optionIndex: {
+    fontSize: 13,
+    fontWeight: '900',
+    width: 22,
+  },
   optionText: {
     fontSize: 15,
     fontWeight: '600',
-  },
-  explainTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  explainBody: {
-    fontSize: 13,
-    lineHeight: 20,
+    flex: 1,
   },
 });
