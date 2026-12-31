@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../theme/theme';
 import { AppCard, FadeInView, PrimaryButton, ProgressBar, StatPill } from '../components';
 import { useAppTheme, useQuizTimer, useResponsiveLayout } from '../hooks';
 import { useQuizStore } from '../stores';

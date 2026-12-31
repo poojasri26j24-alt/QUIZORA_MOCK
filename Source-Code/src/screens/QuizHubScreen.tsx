@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../theme/theme';
 import { AppCard, FadeInView, PrimaryButton } from '../components';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';
 import { getCategories, getFilteredQuestions } from '../services';

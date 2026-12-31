@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
-import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../../src/app/theme';
+import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../../src/theme/theme';
 import { useAppTheme, useResponsiveLayout } from '../../src/hooks';
 
 const TAB_ITEMS = [

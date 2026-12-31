@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/theme';
 import {
   AppCard,
   ChartBarDatum,

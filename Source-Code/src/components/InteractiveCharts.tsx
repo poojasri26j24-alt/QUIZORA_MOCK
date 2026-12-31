@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/theme';
 import { useAppTheme } from '../hooks';
 import { AppCard } from './AppCard';
 

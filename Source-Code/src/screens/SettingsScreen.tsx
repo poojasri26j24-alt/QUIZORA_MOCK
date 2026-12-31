@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY, getWebGlassStyle } from '../theme/theme';
 import { AppCard, FadeInView, PrimaryButton } from '../components';
 import { useAppTheme, useResponsiveLayout } from '../hooks';
 import { getCategories, getQuestions } from '../services';

@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-import * as SQLite from 'expo-sqlite';
 import { ACHIEVEMENT_BADGES, LEARNING_GUIDES, QUESTION_BANK, QUIZ_CATEGORIES } from '../data';
 import {
   AnswerRecord,
@@ -8,29 +6,27 @@ import {
   ThemePreference,
 } from '../types';
 import { DEFAULT_APP_STATE, PersistedAppState } from './schema';
-import { CREATE_TABLES_SQL, SQLITE_DB_NAME } from './sqliteSchema';
+import { NativeDatabase, openQuizoraDatabase } from './sqliteClient';
 import { loadAppState, resetAppState, saveAppState } from './storage';
 
-let dbInstance: SQLite.SQLiteDatabase | null = null;
+let dbInstance: NativeDatabase | null = null;
+let isSeeded = false;
 
-async function getDatabase(): Promise<SQLite.SQLiteDatabase | null> {
-  if (Platform.OS === 'web') {
-    return null;
-  }
+async function getDatabase(): Promise<NativeDatabase | null> {
   if (dbInstance) return dbInstance;
 
-  try {
-    const db = await SQLite.openDatabaseAsync(SQLITE_DB_NAME);
-    await db.execAsync(CREATE_TABLES_SQL);
+  const db = await openQuizoraDatabase();
+  if (!db) return null;
+
+  if (!isSeeded) {
     await seedStaticTables(db);
-    dbInstance = db;
-    return db;
-  } catch {
-    return null;
+    isSeeded = true;
   }
+  dbInstance = db;
+  return db;
 }
 
-async function seedStaticTables(db: SQLite.SQLiteDatabase): Promise<void> {
+async function seedStaticTables(db: NativeDatabase): Promise<void> {
   for (const cat of QUIZ_CATEGORIES) {
     await db.runAsync(
       `INSERT OR IGNORE INTO categories (id, title, subtitle, icon, accent_color, region_tag, image_url)

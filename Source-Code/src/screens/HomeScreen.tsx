@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/theme';
 import {
   AppCard,
   FadeInView,

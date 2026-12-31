@@ -1,5 +1,5 @@
 import { useColorScheme } from 'react-native';
-import { AppThemeColors, DARK_THEME, LIGHT_THEME } from '../app/theme';
+import { AppThemeColors, DARK_THEME, LIGHT_THEME } from '../theme/theme';
 import { useQuizStore } from '../stores';
 
 export function useAppTheme(): AppThemeColors {

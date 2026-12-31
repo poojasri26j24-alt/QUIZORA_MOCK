@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING, TYPOGRAPHY, getGlassShadow, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY, getGlassShadow, getWebGlassStyle } from '../theme/theme';
 import { useAppTheme } from '../hooks';
 
 interface SplashScreenProps {

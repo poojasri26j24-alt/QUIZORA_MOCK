@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../theme/theme';
 import { useAppTheme } from '../hooks';
 
 interface StatPillProps {

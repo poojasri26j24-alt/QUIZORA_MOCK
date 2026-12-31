@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { RADIUS, SPACING, TYPOGRAPHY } from '../app/theme';
+import { RADIUS, SPACING, TYPOGRAPHY } from '../theme/theme';
 import { AppCard, FadeInView, PrimaryButton, StatPill } from '../components';
 import { ACHIEVEMENT_BADGES } from '../data';
 import { useAppTheme, useResponsiveLayout, useSmartInsights } from '../hooks';

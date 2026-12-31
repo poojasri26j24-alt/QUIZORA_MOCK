@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native';
-import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../theme/theme';
 import { useAppTheme } from '../hooks';
 
 interface AppCardProps {

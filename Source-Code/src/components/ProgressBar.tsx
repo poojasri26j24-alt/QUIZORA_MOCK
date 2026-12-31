@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { RADIUS } from '../app/theme';
+import { RADIUS } from '../theme/theme';
 import { useAppTheme } from '../hooks';
 
 interface ProgressBarProps {

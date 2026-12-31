@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../app/theme';
+import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from '../theme/theme';
 import { useAppTheme } from '../hooks';
 
 interface SearchBarProps {
