@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
 
 export interface PersistedAppState {
   schemaVersion: number;
+  hasCompletedOnboarding: boolean;
   themePreference: ThemePreference;
   userStats: UserStats;
   answerHistory: AnswerRecord[];
@@ -26,6 +27,7 @@ export const DEFAULT_USER_STATS: UserStats = {
 
 export const DEFAULT_APP_STATE: PersistedAppState = {
   schemaVersion: DB_SCHEMA_VERSION,
+  hasCompletedOnboarding: false,
   themePreference: 'system',
   userStats: DEFAULT_USER_STATS,
   answerHistory: [],

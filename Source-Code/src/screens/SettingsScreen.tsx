@@ -15,7 +15,7 @@ const THEME_OPTIONS: readonly { label: string; value: ThemePreference }[] = [
 export function SettingsScreen() {
   const theme = useAppTheme();
   const { contentMaxWidth } = useResponsiveLayout();
-  const { state, setThemePreference, resetProgress } = useQuizStore();
+  const { state, setThemePreference, replayOnboarding, resetProgress } = useQuizStore();
 
   return (
     <ScrollView
@@ -55,6 +55,7 @@ export function SettingsScreen() {
               Quizzes completed: {state.userStats.totalQuizzesCompleted} • Best streak:{' '}
               {state.userStats.bestStreakDays}d
             </Text>
+            <PrimaryButton label="Replay Cultural Onboarding" variant="outline" onPress={replayOnboarding} />
             <PrimaryButton label="Reset All Progress" variant="secondary" onPress={resetProgress} />
           </AppCard>
         </FadeInView>

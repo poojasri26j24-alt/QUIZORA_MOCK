@@ -33,6 +33,8 @@ type QuizAction =
   | { type: 'NEXT_QUESTION' }
   | { type: 'END_SESSION' }
   | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'COMPLETE_ONBOARDING' }
+  | { type: 'REPLAY_ONBOARDING' }
   | { type: 'RESET_ALL'; payload: PersistedAppState };
 
 const initialState: QuizStoreState = {
@@ -131,6 +133,12 @@ function quizReducer(state: QuizStoreState, action: QuizAction): QuizStoreState 
     case 'SET_THEME':
       return { ...state, themePreference: action.payload };
 
+    case 'COMPLETE_ONBOARDING':
+      return { ...state, hasCompletedOnboarding: true };
+
+    case 'REPLAY_ONBOARDING':
+      return { ...state, hasCompletedOnboarding: false };
+
     case 'RESET_ALL':
       return { ...action.payload, isHydrated: true, activeSession: null };
 
@@ -146,6 +154,8 @@ interface QuizStoreContextValue {
   nextQuestion: () => void;
   endQuiz: () => void;
   setThemePreference: (theme: ThemePreference) => void;
+  completeOnboarding: () => void;
+  replayOnboarding: () => void;
   resetProgress: () => void;
 }
 
@@ -163,6 +173,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     if (!state.isHydrated) return;
     saveAppState({
       schemaVersion: state.schemaVersion,
+      hasCompletedOnboarding: state.hasCompletedOnboarding,
       themePreference: state.themePreference,
       userStats: state.userStats,
       answerHistory: state.answerHistory,
@@ -171,6 +182,7 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
   }, [
     state.isHydrated,
     state.schemaVersion,
+    state.hasCompletedOnboarding,
     state.themePreference,
     state.userStats,
     state.answerHistory,
@@ -205,6 +217,14 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_THEME', payload: theme });
   }, []);
 
+  const completeOnboarding = useCallback(() => {
+    dispatch({ type: 'COMPLETE_ONBOARDING' });
+  }, []);
+
+  const replayOnboarding = useCallback(() => {
+    dispatch({ type: 'REPLAY_ONBOARDING' });
+  }, []);
+
   const resetProgress = useCallback(() => {
     const fresh = resetAppState();
     dispatch({ type: 'RESET_ALL', payload: fresh });
@@ -218,9 +238,21 @@ export function QuizStoreProvider({ children }: { children: React.ReactNode }) {
       nextQuestion,
       endQuiz,
       setThemePreference,
+      completeOnboarding,
+      replayOnboarding,
       resetProgress,
     }),
-    [state, startQuiz, submitAnswer, nextQuestion, endQuiz, setThemePreference, resetProgress]
+    [
+      state,
+      startQuiz,
+      submitAnswer,
+      nextQuestion,
+      endQuiz,
+      setThemePreference,
+      completeOnboarding,
+      replayOnboarding,
+      resetProgress,
+    ]
   );
 
   return <QuizStoreContext.Provider value={value}>{children}</QuizStoreContext.Provider>;

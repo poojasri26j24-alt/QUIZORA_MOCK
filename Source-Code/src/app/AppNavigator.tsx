@@ -3,7 +3,7 @@ import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { RADIUS, SPACING, getGlassShadow, getWebGlassStyle } from './theme';
 import { AmbientBackground } from '../components';
 import { useAppTheme, useResponsiveLayout } from '../hooks';
-import { AnalyticsScreen, HomeScreen, QuizPlayScreen, SettingsScreen } from '../screens';
+import { AnalyticsScreen, HomeScreen, OnboardingScreen, QuizPlayScreen, SettingsScreen, SplashScreen } from '../screens';
 import { useQuizStore } from '../stores';
 import { NavTabItem, TabRoute } from '../types';
 
@@ -18,6 +18,27 @@ export function AppNavigator() {
   const { contentMaxWidth } = useResponsiveLayout();
   const { state } = useQuizStore();
   const [activeTab, setActiveTab] = useState<TabRoute>('home');
+  const [showSplash, setShowSplash] = useState(true);
+
+  if (showSplash || !state.isHydrated) {
+    return (
+      <AmbientBackground>
+        <SafeAreaView style={styles.safe}>
+          <SplashScreen onFinish={() => setShowSplash(false)} />
+        </SafeAreaView>
+      </AmbientBackground>
+    );
+  }
+
+  if (!state.hasCompletedOnboarding) {
+    return (
+      <AmbientBackground>
+        <SafeAreaView style={styles.safe}>
+          <OnboardingScreen />
+        </SafeAreaView>
+      </AmbientBackground>
+    );
+  }
 
   return (
     <AmbientBackground>
