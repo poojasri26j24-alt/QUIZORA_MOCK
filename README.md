@@ -1,171 +1,145 @@
-<<<<<<< HEAD
-# <App Name>
+# QUIZORA
 
-> **Chest No:** `<Chest Number>`  
-> **Platform:** Android (Flutter)  
-> **Latest Release:** `v1.0.0` — `apk/<AppName>.apk`  
-> **Status:** `<Completed / Prototype / In Progress>`
-
----
-
-## Description
-
-<!-- Write a clear, engaging 6–8 line description covering:
-  1. What the app is and the real-world problem it solves.
-  2. Who the target users are.
-  3. Core workflows (what a user can actually do end-to-end).
-  4. What makes the experience smooth, safe, or practical.
-  5. Whether it runs offline/locally or connects to a backend.
-  6. The overall design approach (e.g., accessible Material 3 UI). -->
-
-`<Line 1: Introduce the app and the problem it addresses.>`
-`<Line 2: Explain who the primary users are and how they benefit.>`
-`<Line 3: Describe the core end-to-end workflow.>`
-`<Line 4: Highlight key capabilities such as search, filtering, tracking, or alerts.>`
-`<Line 5: Explain data storage/persistence and offline support.>`
-`<Line 6: Mention the UI/UX design focus (accessibility, clarity, light/dark mode).>`
-`<Line 7: Note privacy, validation, or safety safeguards included.>`
-`<Line 8: Summarize the current scope (e.g., local demo vs. live multi-user backend).>`
+> **Tagline:** *Explore Culture. Learn. Play.*  
+> **App ID / Package:** `com.example.quizora` (`slug: quizora`, `scheme: quizora`)  
+> **Version:** `1.0.0`  
+> **Platform:** Android, iOS & Web (React Native + Expo + TypeScript)
 
 ---
 
-## Outcome
+## Project Overview
 
-<!-- Summarize the concrete results achieved by this application in 3–5 lines or bullets. -->
-
-- **User Impact:** `<How the app simplifies, speeds up, or improves the target task.>`
-- **Functional Deliverable:** `<Fully working Flutter prototype with X screens, local persistence, and release APK.>`
-- **Quality & Reliability:** `<Verified with flutter analyze, unit/widget tests, and device/emulator testing.>`
+**QUIZORA** is an offline-first, glassmorphic cultural learning and adaptive quiz application built with **React Native**, **Expo Router**, **TypeScript**, and **Expo SQLite**. It transforms cultural education across Indian, Tamil, and global heritage into an engaging, measurable journey—combining curated cultural encyclopedias, interactive flashcards, randomized multiple-choice quizzes, spaced-repetition recall, and real-time performance analytics.
 
 ---
 
-## Technology Used
+## End Users
 
-| Category | Technology / Tool |
+- **Students & Lifelong Learners:** Preparing for cultural, historical, and general-knowledge assessments with structured explanations and spaced repetition.
+- **Cultural & Heritage Enthusiasts:** Exploring Indian Culture, Tamil Culture, World Culture, Monuments, Festivals, Art & Dance, Food, Languages, and Famous Personalities.
+- **Educators & Content Curators:** Extending the knowledge bank with validated categories, guides, and questions via the dynamic Content Registry without touching UI components.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
 |---|---|
-| **Framework & Language** | Flutter, Dart |
-| **UI & Design** | Material 3 (`ThemeData`, light/dark themes, responsive layout) |
-| **State Management** | `<e.g., Provider / Riverpod / ChangeNotifier>` |
-| **Local Storage / DB** | `<e.g., SQLite (sqflite) / SharedPreferences / Hive>` |
-| **Media & Device APIs** | `<e.g., image_picker, path_provider, notifications, location>` |
-| **Testing & Quality** | `flutter_test`, `flutter analyze` |
-| **Version Control** | Git, GitHub (`commit-progression-changelog-builder` workflow) |
+| **Framework** | React Native `0.88.2`, React `19.3.0`, Expo SDK `58` (`~58.1.5`) |
+| **Language** | TypeScript `~6.0.3` (`strict: true`) |
+| **Navigation** | Expo Router `~58.1.2` (file-based `(tabs)` + stack routes) |
+| **Database & Persistence** | `expo-sqlite` (`quizora.db` on iOS/Android) + `localStorage` fallback on Web |
+| **State Management** | React Context + `useReducer` (`QuizStoreProvider`) |
+| **UI & Animations** | Frosted-glass theme tokens (Light / Dark / System), `Animated` API, responsive layout hooks |
+| **Verification** | `npx expo-doctor`, `npx tsc --noEmit`, `npx expo export`, unit & integration test suite |
+
+---
+
+## Technology Flowchart
+
+```mermaid
+flowchart TD
+    User["User (Mobile / Web)"] --> Router["Expo Router (app/_layout.tsx & 5 Tabs)"]
+    Router --> Screens["Screens (Home, Learn, Quiz, Progress, Profile, TopicDetail, Settings)"]
+    Screens --> Store["QuizStoreProvider (Context + useReducer)"]
+    Store --> Services["Domain Services"]
+
+    subgraph Services ["Domain & Smart Services"]
+        Registry["contentRegistry (10 Categories, Guides, 30 Questions)"]
+        Engine["quizEngine & adaptiveDifficultyService"]
+        Recall["spacedRepetitionService (SM-2 Queue)"]
+        Analytics["analyticsService (Weekly, Score Trend, Mastery)"]
+        Badges["achievementService (Duplicate-Reward Guard)"]
+    end
+
+    Store --> DB["sqliteRepository.ts"]
+    DB --> Native["sqliteClient.native.ts -> expo-sqlite (quizora.db)"]
+    DB --> Web["sqliteClient.web.ts -> localStorage Fallback"]
+```
 
 ---
 
 ## Key Features
 
-- **<Feature 1 Name>:** `<1–2 line explanation of what it does and why it matters.>`
-- **<Feature 2 Name>:** `<1–2 line explanation.>`
-- **<Feature 3 Name>:** `<1–2 line explanation.>`
-- **<Feature 4 Name>:** `<1–2 line explanation.>`
-- **<Feature 5 Name>:** `<1–2 line explanation.>`
-- **<Feature 6 Name>:** `<1–2 line explanation.>`
+- **Animated Splash & Interactive Onboarding:** Glowing cultural crest splash screen with *"Explore Culture. Learn. Play."* tagline and a 3-step interactive onboarding flow.
+- **Premium Glassmorphic Cultural UI:** Responsive single- and two-column layouts, ambient animated backdrop orbs, frosted-glass cards with hover/press spring animations, and System / Light / Dark themes.
+- **5 Expo Router Bottom Tabs:** **Home**, **Learn**, **Quiz**, **Progress**, and **Profile**, plus stack screens for **Topic Details** (`topic/[id]`) and **Settings** (`settings`).
+- **Personalized Home Dashboard:** Time-of-day greeting, Total Points badge, adjustable Daily Learning Goals (`5 / 10 / 15` Qs), Daily Cultural Challenge (`+50 Bonus Pts`), Smart Coach recommendations, and Popular Topics.
+- **10 Cultural Categories & Rich Learning Content:** *Indian Culture*, *Tamil Culture*, *World Culture*, *Festivals*, *Traditional Art & Dance*, *Heritage*, *Food*, *Monuments*, *Languages*, and *Famous Personalities*—each with introductions, historical facts, examples, *Did You Know?* trivia, cultural images, related topics, prev/next navigation, and completion tracking.
+- **Instant Search, Favourites & Persistent Bookmarks:** Real-time search across guides and flashcards, category/saved filters, and a Recently Viewed Topics strip.
+- **Quiz Selection & Preserved-Answer Engine:** Filter by category, `#topic` tag, difficulty (`ALL`, `EASY`, `MEDIUM`, `HARD`), and availability-checked counts (`5`, `10`, `15`). Randomizes both question order and 4 MCQ options, preserves draft answers across `← Previous` / `Next →` / question-number pills, prevents duplicate submissions, and reveals results + explanations at completion with wrong-answer retry.
+- **Daily Timed Challenges, Streaks & Achievement Badges:** Countdown timer in sprint mode, daily streak tracking, and 6 achievement badges with duplicate-reward prevention.
+- **Interactive Performance Analytics:** Tap/hover-inspectable charts for Category Performance, 7-Day Weekly Activity, Score Improvement Trend, and Quiz History.
+- **Editable Profile & Settings:** Customizable avatar, display name, region, and bio; Sound & Notification toggles, Clear Bookmarks, Reset Progress (with confirmation), and About QUIZORA.
+- **Expandable Content System:** `registerContentPack()` validates and adds new categories, guides, and 4-option questions without modifying UI components.
 
 ---
 
-## Screenshots
-
-<!-- Replace or add screenshots saved inside assets/screenshots/ -->
-
-| App Shell | `<Screen 2>` | `<Screen 3>` |
-| :---: | :---: | :---: |
-| ![App Shell](assets/screenshots/01-app-shell.png) | `<!-- assets/screenshots/02-...png -->` | `<!-- assets/screenshots/03-...png -->` |
-
----
-
-## App Icon (Optional)
-
-To set a custom Android app icon:
-1. Upload a square PNG image to `assets/icon.png` (recommended `1024×1024`).
-2. Run inside `Source-Code/`:
-   ```bash
-   flutter pub get
-   dart run flutter_launcher_icons
-   ```
-3. Rebuild the app/APK.
-
-> **No image?** Just leave it — if `assets/icon.png` isn't added, the default Flutter icon stays as-is and nothing breaks.
-
----
-
-## Latest Release & APK
-
-- **Version:** `v1.0.0`
-- **Build Command:** `flutter build apk --release`
-- **APK File:** [`apk/`](apk/) → `apk/<AppName>.apk`
-- **Changelog Entry:** See the top section of [CHANGELOG.md](CHANGELOG.md) for the latest release notes and commit progression.
-
----
-
-## Project Structure
+## Architecture
 
 ```text
-.
-├── Source-Code/        # Flutter application (lib/, android/, web/, test/, pubspec.yaml)
-├── apk/                # Compiled release APK build output
-├── assets/
-│   └── screenshots/    # App screenshots embedded in README & documentation
-├── .agents/            # Commit progression changelog builder skill
-├── setup/              # Setup scripts (setup.ps1, setup.sh) & workflow instructions
-├── CHANGELOG.md        # Two-commit progression log & release history
-└── README.md           # Project overview & latest release documentation
+greatest/
+├── Source-Code/                  # React Native + Expo + TypeScript application
+│   ├── app/                      # Expo Router entry & file-based routes
+│   │   ├── _layout.tsx           # Root gate (Splash -> Onboarding -> Tabs/Stack)
+│   │   ├── settings.tsx          # App Settings route
+│   │   ├── topic/[id].tsx        # Dynamic Topic Details route
+│   │   └── (tabs)/               # 5 bottom navigation tabs (index, learn, quiz, progress, profile)
+│   ├── assets/                   # App icons & splash assets
+│   └── src/
+│       ├── components/           # AmbientBackground, AppCard, FadeInView, InteractiveCharts, SearchBar, etc.
+│       ├── data/                 # categories, learningGuides, questions, achievements
+│       ├── database/             # sqliteSchema, sqliteClient (.native/.web), sqliteRepository, storage
+│       ├── hooks/                # useAppTheme, useQuizTimer, useResponsiveLayout, useSmartInsights
+│       ├── screens/              # Home, Learn, TopicDetail, QuizHub, QuizPlay, Analytics, Profile, Settings, Splash, Onboarding
+│       ├── services/             # contentRegistry, quizEngine, adaptiveDifficulty, spacedRepetition, analytics, achievements
+│       ├── stores/               # QuizStoreProvider (reactive state + SQLite sync)
+│       ├── theme/                # Light/Dark glass palettes, typography, spacing, shadows
+│       ├── types/                # TypeScript domain interfaces
+│       ├── utils/                # formatDuration, calculateAccuracy, calculateReadinessScore, shuffleArray
+│       └── __tests__/            # Automated unit & integration tests (runTests.ts)
+├── .agents/                      # Commit progression changelog skill
+├── setup/                        # Repository workflow instructions & keylogger scaffolding
+├── apk/                          # Release APK / AAB output directory
+├── assets/screenshots/           # Documentation screenshots
+├── CHANGELOG.md                  # Progression changelog
+└── README.md                     # Project documentation
 ```
 
 ---
 
-## Getting Started (How to Run)
+## Database Design (`quizora.db`)
 
-### Prerequisites
-- Flutter SDK (latest stable)
-- Android Studio / Android SDK & JDK (for Android builds)
-- Git
+QUIZORA uses **10 persistent SQLite tables** defined in [`sqliteSchema.ts`](Source-Code/src/database/sqliteSchema.ts):
 
-### Run Locally
-```bash
-# 1. Clone the repository
-git clone <your-repo-url>
-cd <repo-folder>
-
-# 2. Install Flutter dependencies
-cd Source-Code
-flutter pub get
-
-# 3. Run the app
-flutter run
-```
-
-### Build Release APK
-```bash
-cd Source-Code
-flutter build apk --release
-```
-Copy the generated APK from `Source-Code/build/app/outputs/flutter-apk/app-release.apk` into `apk/<AppName>.apk`.
-
----
-
-## Testing & Verification
-
-| Check | Command | Result |
+| Table | Purpose | Key Columns |
 |---|---|---|
-| Static Analysis | `flutter analyze` | `<PASS / Notes>` |
-| Unit & Widget Tests | `flutter test` | `<PASS / X tests passed>` |
-| Release Build | `flutter build apk --release` | `<PASS / File size>` |
-| Device / Emulator Test | `flutter run` | `<Device model & notes>` |
+| `users` | Profile, points, streaks, daily goals & readiness | `id`, `display_name`, `avatar_emoji`, `total_points`, `current_streak_days`, `daily_goal_target`, `readiness_score` |
+| `categories` | 10+ cultural pathways & user flags | `id` (PK), `title`, `subtitle`, `icon`, `accent_color`, `region_tag`, `image_url`, `is_favorite`, `is_completed`, `last_viewed_at` |
+| `topics` | Cultural guides & related pathways | `category_id` (PK/FK), `introduction`, `historical_facts_json`, `examples_json`, `did_you_know`, `related_category_ids_json` |
+| `questions` | Validated 4-option cultural questions | `id` (PK), `category_id` (FK), `difficulty`, `prompt`, `options_json`, `correct_index`, `explanation`, `tags_json` |
+| `attempts` | Completed quiz session summaries | `id` (PK), `mode`, `category_id`, `correct_count`, `total_count`, `accuracy_percent`, `points_earned`, `duration_seconds`, `completed_at` |
+| `answers` | Per-question response history | `id` (PK), `attempt_id`, `question_id`, `category_id`, `difficulty`, `selected_index`, `is_correct`, `time_spent_seconds`, `answered_at` |
+| `bookmarks` | Saved flashcards & quiz questions | `question_id` (PK), `created_at` |
+| `challenges` | Claimed daily & badge reward keys | `reward_key` (PK), `challenge_date`, `points_awarded`, `claimed_at` |
+| `achievements` | Cultural badges & unlock timestamps | `badge_id` (PK), `title`, `description`, `icon`, `reward_points`, `unlocked`, `unlocked_at` |
+| `settings` | App preferences & serialized review map | `key` (PK), `value` |
 
 ---
 
-## Limitations & Future Scope
+## Getting Started & Verification
 
-- **Current Limitations:** `<e.g., Local demo data only; no live cloud backend or push notifications yet.>`
-- **Future Enhancements:** `<e.g., Cloud sync, authentication, real-time notifications, analytics.>`
+```powershell
+cd Source-Code
+npm install
+npm start          # Start Expo dev server
+npm run android    # Run on Android device / emulator
+npm run web        # Run in browser
+```
 
----
-
-## Changelog
-
-Every milestone is tracked using a two-commit progression workflow.  
-View the full history in [CHANGELOG.md](CHANGELOG.md).
-=======
-# QUIZORA_MOCK
->>>>>>> 6c3bdb1cb51271485939082c83a9924c29e850ca
+### Verification Commands
+```powershell
+cd Source-Code
+npx expo-doctor    # 20/20 checks passed
+npx tsc --noEmit   # 0 TypeScript errors
+```
